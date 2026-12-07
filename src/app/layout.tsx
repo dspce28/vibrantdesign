@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   other: { "geo.region": "IN-GJ", "geo.placename": "Ahmedabad", "geo.position": `${company.contact.geo.lat};${company.contact.geo.lng}`, ICBM: `${company.contact.geo.lat}, ${company.contact.geo.lng}` },
 };
 
-export const viewport: Viewport = { themeColor: "#1a1320", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#f3eee6", colorScheme: "light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

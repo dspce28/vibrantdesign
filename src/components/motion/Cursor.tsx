@@ -47,7 +47,7 @@ export default function Cursor() {
       style={{ x: sx, y: sy }}
     >
       <motion.div
-        className="flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-bone text-[11px] font-semibold uppercase tracking-[0.2em] text-ink"
+        className="flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[11px] font-semibold uppercase tracking-[0.2em] text-black"
         animate={{ width: big ? 96 : 10, height: big ? 96 : 10, scale: down ? 0.8 : 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 25 }}
       >

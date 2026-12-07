@@ -30,7 +30,7 @@ export default function Header() {
   return (
     <>
       <motion.header
-        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${solid && !open ? "bg-ink/70 backdrop-blur-xl" : ""}`}
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${(pathname === "/" && !solid) || open ? "theme-dark" : ""} ${solid && !open ? "bg-ink/75 backdrop-blur-xl" : ""}`}
         animate={{ y: hidden ? "-100%" : "0%" }}
         transition={{ duration: 0.6, ease }}
       >
@@ -74,7 +74,7 @@ export default function Header() {
         {open && (
           <motion.div
             id="site-menu"
-            className="fixed inset-0 z-40 overflow-y-auto bg-ink-2"
+            className="theme-dark fixed inset-0 z-40 overflow-y-auto bg-ink-2"
             initial={{ clipPath: "circle(0% at calc(100% - 64px) 40px)" }}
             animate={{ clipPath: "circle(150% at calc(100% - 64px) 40px)" }}
             exit={{ clipPath: "circle(0% at calc(100% - 64px) 40px)" }}

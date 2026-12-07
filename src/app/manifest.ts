@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: company.descriptor,
     start_url: "/",
     display: "standalone",
-    background_color: "#1a1320",
+    background_color: "#f3eee6",
     theme_color: "#1a1320",
     icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png" }],
   };

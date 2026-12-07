@@ -6,9 +6,9 @@ import { SplitReveal } from "../motion/Reveal";
 /** Sticky stacked cards: each service slides over the previous one as you scroll. */
 export default function ServicesStack() {
   return (
-    <section className="bg-bone pb-16 pt-28 text-ink sm:pb-20 sm:pt-40" aria-labelledby="services-h">
+    <section className="bg-ink-2 pb-16 pt-28 sm:pb-20 sm:pt-40" aria-labelledby="services-h">
       <div className="container-x">
-        <p className="eyebrow mb-6 !text-clay">What we do</p>
+        <p className="eyebrow mb-6">What we do</p>
         <SplitReveal
           as="h2"
           text="One studio. Every kind of commercial space."
@@ -24,7 +24,7 @@ export default function ServicesStack() {
               <Link
                 href={`/${s.slug}/`}
                 data-cursor="Explore"
-                className="group mb-8 grid overflow-hidden rounded-[28px] bg-ink text-bone shadow-[0_-20px_60px_-30px_rgba(0,0,0,.5)] md:grid-cols-[1.1fr_1fr]"
+                className="theme-dark group mb-8 grid overflow-hidden rounded-[28px] bg-ink text-bone shadow-[0_-20px_60px_-30px_rgba(0,0,0,.5)] md:grid-cols-[1.1fr_1fr]"
               >
                 <div className="flex flex-col justify-between gap-10 p-8 sm:p-12">
                   <div>

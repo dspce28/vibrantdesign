@@ -29,7 +29,7 @@ export default function TurnkeyBuild() {
   });
 
   return (
-    <section ref={ref} className="relative h-[520vh] bg-ink-2" aria-labelledby="turnkey-h">
+    <section ref={ref} className="theme-dark relative h-[520vh] bg-ink-2" aria-labelledby="turnkey-h">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <BuildScene progress={progress} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-2 via-transparent to-ink-2/80 lg:bg-gradient-to-r lg:from-ink-2 lg:via-ink-2/20 lg:to-transparent" />

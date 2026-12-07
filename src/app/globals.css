@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #1a1320;
-  --color-ink-2: #221a2a;
-  --color-ink-3: #2d2336;
-  --color-bone: #efe9df;
-  --color-bone-2: #e4dccf;
-  --color-stone: #a39b8f;
-  --color-clay: #6f675d;
-  --color-line: rgb(239 233 223 / 0.12);
+  /* Palette A, Bone & Aubergine. Token names are roles, not colours:
+     ink = background, bone = foreground. .theme-dark swaps them. */
+  --color-ink: #f3eee6;
+  --color-ink-2: #e8e0d3;
+  --color-ink-3: #ddd3c4;
+  --color-bone: #1a1320;
+  --color-bone-2: #2d2336;
+  --color-stone: #6a6070;
+  --color-clay: #8e2b8f;
+  --color-line: rgb(26 19 32 / 0.13);
   --color-line-dark: rgb(26 19 32 / 0.12);
 
   --color-v1: #8e2b8f;
@@ -101,14 +103,28 @@ body {
   }
 }
 
-/* Light section: swaps the colour tokens for everything inside it. */
+/* Dark "theatre" sections (hero, services, 3D build, menu, footer). */
+.theme-dark {
+  --color-ink: #1a1320;
+  --color-ink-2: #221a2a;
+  --color-ink-3: #2d2336;
+  --color-bone: #f3eee6;
+  --color-bone-2: #e4dccf;
+  --color-stone: #a59bab;
+  --color-clay: #c9a2ca;
+  --color-line: rgb(243 238 230 / 0.13);
+  color: var(--color-bone);
+}
 .theme-light {
+  --color-ink: #f3eee6;
+  --color-ink-2: #e8e0d3;
+  --color-ink-3: #ddd3c4;
   --color-bone: #1a1320;
-  --color-ink: #f4efe7;
+  --color-bone-2: #2d2336;
   --color-stone: #6a6070;
-  --color-line: rgb(26 19 32 / 0.14);
-  background: #efe9df;
-  color: #1a1320;
+  --color-clay: #8e2b8f;
+  --color-line: rgb(26 19 32 / 0.13);
+  color: var(--color-bone);
 }
 
 @keyframes marquee {

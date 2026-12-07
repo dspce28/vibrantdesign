@@ -8,7 +8,7 @@ export default function Clients() {
   const half = Math.ceil(logos.length / 2);
   const row = (list: string[]) =>
     list.map((src) => (
-      <div key={src} className="mx-3 flex h-24 w-44 items-center justify-center rounded-2xl bg-bone/[0.94] px-6 grayscale transition duration-500 hover:grayscale-0 sm:w-52">
+      <div key={src} className="mx-3 flex h-24 w-44 items-center justify-center rounded-2xl border border-line bg-white px-6 grayscale transition duration-500 hover:grayscale-0 sm:w-52">
         <Image src={src} alt="Client logo" width={200} height={100} unoptimized className="max-h-14 w-auto object-contain" />
       </div>
     ));

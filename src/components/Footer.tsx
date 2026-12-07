@@ -7,7 +7,7 @@ import CtaButton from "./CtaButton";
 export default function Footer() {
   const a = company.contact.address;
   return (
-    <footer className="relative overflow-hidden border-t border-line bg-ink pt-24 sm:pt-32">
+    <footer className="theme-dark relative overflow-hidden border-t border-line bg-ink pt-24 sm:pt-32">
       <div className="container-x">
         <p className="eyebrow mb-8">Start a project</p>
         <SplitReveal

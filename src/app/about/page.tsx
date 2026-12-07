@@ -51,24 +51,24 @@ export default function AboutPage() {
         </ol>
       </section>
 
-      <section className="bg-bone py-28 text-ink" aria-labelledby="lead-h">
+      <section className="bg-ink-2 py-28" aria-labelledby="lead-h">
         <div className="container-x">
           <h2 id="lead-h" className="display text-5xl sm:text-6xl">
             Leadership
           </h2>
           <ul className="mt-14 grid gap-8 sm:grid-cols-3">
             {company.leadership.map((p, i) => (
-              <FadeUp as="li" key={p.name} delay={i * 0.08} className="border-t border-ink/20 pt-6">
+              <FadeUp as="li" key={p.name} delay={i * 0.08} className="border-t border-line pt-6">
                 <p className="display text-3xl">{p.name}</p>
-                <p className="mt-2 text-ink/60">{p.role}</p>
+                <p className="mt-2 text-bone/60">{p.role}</p>
               </FadeUp>
             ))}
           </ul>
           <h2 className="display mt-28 text-5xl sm:text-6xl">What every space must deliver</h2>
-          <ul className="mt-12 grid gap-px overflow-hidden rounded-3xl bg-line-dark sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-12 grid gap-px overflow-hidden rounded-3xl bg-line sm:grid-cols-2 lg:grid-cols-4">
             {deliverables.map((d, i) => (
-              <li key={d} className="bg-bone p-8">
-                <span className="text-xs text-ink/50">0{i + 1}</span>
+              <li key={d} className="bg-ink p-8">
+                <span className="text-xs text-bone/50">0{i + 1}</span>
                 <p className="mt-8 text-xl font-semibold">{d}</p>
               </li>
             ))}

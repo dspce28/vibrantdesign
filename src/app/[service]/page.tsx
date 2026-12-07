@@ -54,17 +54,17 @@ export default async function ServicePage({ params }: { params: Promise<{ servic
         </div>
       </section>
 
-      <section className="bg-bone py-24 text-ink sm:py-32" aria-labelledby="why-h">
+      <section className="bg-ink-2 py-24 sm:py-32" aria-labelledby="why-h">
         <div className="container-x">
           <h2 id="why-h" className="display max-w-3xl text-5xl sm:text-6xl">
             Why clients choose <em>Vibrant</em>
           </h2>
-          <ul className="mt-16 grid gap-px overflow-hidden rounded-3xl bg-line-dark sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-16 grid gap-px overflow-hidden rounded-3xl bg-line sm:grid-cols-2 lg:grid-cols-4">
             {s.outcomes.map((o, i) => (
-              <FadeUp as="li" key={o.title} delay={i * 0.08} className="bg-bone p-8 sm:p-10">
+              <FadeUp as="li" key={o.title} delay={i * 0.08} className="bg-ink p-8 sm:p-10">
                 <span className="mb-10 block h-1 w-10 spectrum-line" />
                 <h3 className="text-xl font-semibold">{o.title}</h3>
-                <p className="mt-3 leading-relaxed text-ink/70">{o.text}</p>
+                <p className="mt-3 leading-relaxed text-bone/70">{o.text}</p>
               </FadeUp>
             ))}
           </ul>

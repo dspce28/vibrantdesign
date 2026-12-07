@@ -55,7 +55,7 @@ export default function Hero() {
   const cur = reel[Math.max(idx, 0)];
 
   return (
-    <section ref={ref} className="relative h-[100svh] min-h-[600px] overflow-hidden bg-ink" aria-label="Introduction">
+    <section ref={ref} className="theme-dark relative h-[100svh] min-h-[600px] overflow-hidden bg-ink" aria-label="Introduction">
       {mode === "static" && (
         <Image src={reel[0].img.src} alt={`${displayName(reel[0].p)} — interior by Vibrant Designs`} fill priority sizes="100vw" className="object-cover" />
       )}
