@@ -26,6 +26,9 @@ export type Brief = {
   server: boolean;
   wellness: boolean;
   mood: MoodId;
+  /** Optional fixed floor plate in metres (0 = let the planner size it). */
+  plateW: number;
+  plateD: number;
 };
 
 export type RoomKind =
@@ -53,6 +56,9 @@ export type Layout = {
   work: { x: number; y: number; w: number; d: number };
   sqft: number;
   sqftPerSeat: number;
+  /** Seats the plate can hold, and whether the plate was given by the visitor. */
+  capacity: number;
+  fixed: boolean;
 };
 
 export const defaultBrief: Brief = {
@@ -68,6 +74,8 @@ export const defaultBrief: Brief = {
   server: true,
   wellness: false,
   mood: "walnut",
+  plateW: 0,
+  plateD: 0,
 };
 
 export const styles: { id: WorkStyle; label: string; note: string }[] = [
@@ -216,13 +224,32 @@ export function computeLayout(b: Brief): Layout {
     return { rows, mid: rows * DOUBLE + 0.6 };
   };
 
-  let W = Math.max(sum(top), sum(bottom), 10);
-  let { rows, mid } = depthFor(W);
-  let D = TOP + mid + BOTTOM;
-  while (D / W > 0.85) {
-    W += PITCH;
+  const fixed = b.plateW > 0 && b.plateD > 0;
+  let W: number, D: number, rows: number, mid: number;
+  let pitchY = DOUBLE;
+  let capacity = seats;
+  if (fixed) {
+    // Visitor's own plate: long side runs east-west. Rooms squeeze to fit; desks fill what is left.
+    W = Math.max(b.plateW, b.plateD);
+    D = Math.min(b.plateW, b.plateD);
+    for (const band of [top, bottom]) {
+      const k = W / sum(band);
+      if (k < 1) band.forEach((r) => (r.w *= k));
+    }
+    mid = Math.max(0, D - TOP - BOTTOM);
+    // tighter benching rows (3.4 m min) on a fixed floor, spread to use the depth
+    rows = Math.max(0, Math.floor((mid - 0.6) / 3.4));
+    if (rows > 0) pitchY = Math.min(DOUBLE, (mid - 0.6) / rows);
+    capacity = rows * deskCols(W) * 2;
+  } else {
+    W = Math.max(sum(top), sum(bottom), 10);
     ({ rows, mid } = depthFor(W));
     D = TOP + mid + BOTTOM;
+    while (D / W > 0.85) {
+      W += PITCH;
+      ({ rows, mid } = depthFor(W));
+      D = TOP + mid + BOTTOM;
+    }
   }
 
   // fill leftover width: top band gets a quiet room / wider reception, bottom band a wider lounge
@@ -253,7 +280,7 @@ export function computeLayout(b: Brief): Layout {
   const x0 = (W - usedW) / 2;
   let placed = 0;
   for (let r = 0; r < rows && placed < seats; r++) {
-    const y = TOP + 0.6 + r * DOUBLE + 0.8;
+    const y = TOP + 0.6 + r * pitchY + 0.8;
     for (let c = 0; c < cols && placed < seats; c++) {
       const dx = x0 + c * PITCH + Math.floor(c / 6) * 1.0;
       desks.push({ x: rnd(dx), y: rnd(y), flip: false });
@@ -265,8 +292,8 @@ export function computeLayout(b: Brief): Layout {
     }
   }
 
-  const sqft = Math.round((W * D * 10.764) / 50) * 50;
-  return { W: rnd(W), D: rnd(D), rooms, desks, work: { x: 0, y: TOP, w: W, d: mid }, sqft, sqftPerSeat: Math.round(sqft / seats) };
+  const sqft = fixed ? Math.round(W * D * 10.764) : Math.round((W * D * 10.764) / 50) * 50;
+  return { W: rnd(W), D: rnd(D), rooms, desks, work: { x: 0, y: TOP, w: W, d: mid }, sqft, sqftPerSeat: Math.round(sqft / Math.max(1, desks.length)), capacity, fixed };
 }
 
 /** Bill-of-quantities style counts, used by the process story and the summary. No prices. */
@@ -300,6 +327,7 @@ export const roomTone: Record<RoomKind, number> = {
 export function briefSummary(b: Brief, l: Layout) {
   const m = moodOf(b.mood);
   const parts = [
+    b.plateW ? `My space: about ${l.sqft.toLocaleString("en-IN")} sq ft (${(b.plateW * 3.281).toFixed(0)} × ${(b.plateD * 3.281).toFixed(0)} ft)` : "",
     `${b.seats} workstations (${styles.find((s) => s.id === b.style)?.label.toLowerCase()} style)`,
     b.cabins ? `${b.cabins} cabin${b.cabins > 1 ? "s" : ""}` : "",
     b.meetings ? `${b.meetings} meeting room${b.meetings > 1 ? "s" : ""}` : "",
@@ -311,5 +339,5 @@ export function briefSummary(b: Brief, l: Layout) {
     b.server ? "server room" : "",
     b.wellness ? "wellness room" : "",
   ].filter(Boolean);
-  return `Hello Vibrant Designs, I planned an office on your website:\n• ${parts.join("\n• ")}\n• Mood: ${m.name}\n• Concept area: about ${l.sqft.toLocaleString("en-IN")} sq ft\nPlease help me plan it properly.`;
+  return `Hello Vibrant Designs, I planned an office on your website:\n• ${parts.join("\n• ")}\n• Mood: ${m.name}\n• ${l.fixed ? `Concept fits about ${l.capacity} workstations` : `Concept area: about ${l.sqft.toLocaleString("en-IN")} sq ft`}\nPlease help me plan it properly.`;
 }

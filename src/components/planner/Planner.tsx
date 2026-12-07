@@ -67,21 +67,95 @@ function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNod
 }
 
 // brief <-> URL hash, so a plan can be shared or revisited
-const keys: (keyof Brief)[] = ["seats", "style", "cabins", "meetings", "conference", "booths", "reception", "pantry", "training", "server", "wellness", "mood"];
+const keys: (keyof Brief)[] = ["seats", "style", "cabins", "meetings", "conference", "booths", "reception", "pantry", "training", "server", "wellness", "mood", "plateW", "plateD"];
 function encode(b: Brief) {
   return keys.map((k) => (typeof b[k] === "boolean" ? (b[k] ? 1 : 0) : b[k])).join(".");
 }
 function decode(s: string): Brief | null {
   const p = s.split(".");
-  if (p.length !== keys.length) return null;
+  if (p.length !== keys.length && p.length !== keys.length - 2) return null;
   const b = { ...defaultBrief } as Record<string, unknown>;
   keys.forEach((k, i) => {
     const d = defaultBrief[k];
-    b[k] = typeof d === "boolean" ? p[i] === "1" : typeof d === "number" ? Number(p[i]) || d : p[i];
+    if (p[i] === undefined) return;
+    b[k] = typeof d === "boolean" ? p[i] === "1" : typeof d === "number" ? (Number.isFinite(Number(p[i])) ? Number(p[i]) : d) : p[i];
   });
   const r = b as Brief;
   if (!styles.some((x) => x.id === r.style) || !moods.some((m) => m.id === r.mood)) return null;
   return r;
+}
+
+const FT = 3.281;
+function SpaceInput({ b, onPlate }: { b: Brief; onPlate: (w: number, d: number) => void }) {
+  const [mode, setMode] = useState<"auto" | "area" | "dims">(b.plateW ? "dims" : "auto");
+  const [area, setArea] = useState(b.plateW ? String(Math.round(b.plateW * b.plateD * 10.764)) : "");
+  const [len, setLen] = useState(b.plateW ? String(Math.round(b.plateW * FT)) : "");
+  const [wid, setWid] = useState(b.plateD ? String(Math.round(b.plateD * FT)) : "");
+  const [err, setErr] = useState("");
+
+  const apply = (m: typeof mode, a = area, l = len, w = wid) => {
+    setErr("");
+    if (m === "auto") return onPlate(0, 0);
+    if (m === "area") {
+      const sq = Number(a);
+      if (!a) return onPlate(0, 0);
+      if (!(sq >= 500 && sq <= 60000)) return setErr("Enter a carpet area between 500 and 60,000 sq ft.");
+      const m2 = sq / 10.764;
+      const W = Math.sqrt(m2 * 1.5); // assume a 3:2 floor
+      return onPlate(+W.toFixed(2), +(m2 / W).toFixed(2));
+    }
+    const L = Number(l);
+    const Wd = Number(w);
+    if (!l || !w) return onPlate(0, 0);
+    if (!(L >= 20 && Wd >= 20 && L <= 600 && Wd <= 600)) return setErr("Each side should be between 20 and 600 ft.");
+    onPlate(+(L / FT).toFixed(2), +(Wd / FT).toFixed(2));
+  };
+  const field = "w-full rounded-xl border border-line bg-ink px-4 py-3 text-[15px] tabular-nums outline-none transition focus:border-bone/60";
+
+  return (
+    <div>
+      <p className="eyebrow mb-3">Your space</p>
+      <div className="grid grid-cols-3 gap-1 rounded-full border border-line p-1 text-[12px] font-semibold">
+        {([
+          ["auto", "Not sure yet"],
+          ["area", "Area"],
+          ["dims", "Dimensions"],
+        ] as const).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+              apply(m);
+            }}
+            className={`rounded-full px-2 py-2 transition-colors ${mode === m ? "bg-bone text-ink" : "text-bone/70 hover:text-bone"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === "area" && (
+        <label className="mt-3 block">
+          <span className="sr-only">Carpet area in square feet</span>
+          <div className="relative">
+            <input inputMode="numeric" placeholder="e.g. 4500" value={area} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, ""); setArea(v); apply("area", v); }} className={field} />
+            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-bone/50">sq ft</span>
+          </div>
+        </label>
+      )}
+      {mode === "dims" && (
+        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <input aria-label="Length in feet" inputMode="numeric" placeholder="Length ft" value={len} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, ""); setLen(v); apply("dims", area, v, wid); }} className={field} />
+          <span className="text-bone/50">×</span>
+          <input aria-label="Width in feet" inputMode="numeric" placeholder="Width ft" value={wid} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, ""); setWid(v); apply("dims", area, len, v); }} className={field} />
+        </div>
+      )}
+      <p className={`mt-2 text-[12px] leading-snug ${err ? "text-[#e3262c]" : "text-bone/50"}`}>
+        {err || (mode === "auto" ? "We'll size the floor to fit your team." : "Use carpet area, not super built-up. Columns and shafts usually take 10–15% more.")}
+      </p>
+    </div>
+  );
 }
 
 export default function Planner() {
@@ -137,7 +211,9 @@ export default function Planner() {
     <div className="grid gap-8 lg:grid-cols-[380px_1fr] xl:grid-cols-[420px_1fr]">
       {/* ---------- controls */}
       <div className="order-2 lg:order-1">
-        <div className="space-y-8 rounded-[28px] border border-line bg-ink-2/60 p-6 sm:p-8 lg:sticky lg:top-24">
+        <div className="space-y-8 rounded-[28px] border border-line bg-ink-2/60 p-6 sm:p-8">
+          <SpaceInput b={b} onPlate={(w, d) => setB((o) => ({ ...o, plateW: w, plateD: d }))} />
+
           <div>
             <div className="mb-3 flex items-baseline justify-between">
               <label htmlFor="seats" className="eyebrow">
@@ -316,9 +392,13 @@ export default function Planner() {
         {/* ---------- summary */}
         <div className="mt-6 grid gap-px overflow-hidden rounded-[28px] border border-line bg-line sm:grid-cols-3">
           {[
-            { k: "Carpet area, approx.", v: <Num value={layout.sqft} />, u: "sq ft" },
-            { k: "Area per seat", v: <Num value={layout.sqftPerSeat} />, u: "sq ft" },
-            { k: "Plate", v: <><Num value={layout.W} format={(n) => n.toFixed(1)} /> × <Num value={layout.D} format={(n) => n.toFixed(1)} /></>, u: "m" },
+            layout.fixed
+              ? { k: "Your space", v: <Num value={layout.sqft} />, u: "sq ft" }
+              : { k: "Carpet area, approx.", v: <Num value={layout.sqft} />, u: "sq ft" },
+            layout.fixed
+              ? { k: "Fits up to", v: <Num value={layout.capacity} />, u: "seats" }
+              : { k: "Area per seat", v: <Num value={layout.sqftPerSeat} />, u: "sq ft" },
+            { k: "Plate", v: <><Num value={layout.W * 3.281} /> × <Num value={layout.D * 3.281} /></>, u: "ft" },
           ].map((s) => (
             <div key={s.k} className="bg-ink p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-bone/55">{s.k}</p>
@@ -328,6 +408,21 @@ export default function Planner() {
             </div>
           ))}
         </div>
+
+        {layout.fixed && (
+          <div className={`mt-4 rounded-2xl border px-5 py-4 text-[15px] ${b.seats > layout.capacity ? "border-[#e3262c]/40 bg-[#e3262c]/[0.06]" : "border-line"}`}>
+            {b.seats > layout.capacity ? (
+              <>
+                <b>{b.seats - layout.capacity} seats short.</b> With these rooms your space holds about {layout.capacity} workstations. Drop a cabin or meeting
+                room, or talk to us — a real survey often finds space a rectangle can&apos;t.
+              </>
+            ) : (
+              <>
+                <b>It fits.</b> {b.seats} workstations plus your rooms, with room for about {layout.capacity - b.seats} more desks as you grow.
+              </>
+            )}
+          </div>
+        )}
 
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <div className="rounded-[28px] border border-line p-6">
