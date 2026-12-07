@@ -9,7 +9,8 @@ import JsonLd from "@/components/JsonLd";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ParallaxImage from "@/components/motion/ParallaxImage";
 import { FadeUp, SplitReveal } from "@/components/motion/Reveal";
-import CtaButton from "@/components/CtaButton";
+import CtaBand from "@/components/CtaBand";
+import ProjectCard from "@/components/ProjectCard";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -37,6 +38,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const next = projects[(idx + 1) % projects.length];
   const service = services.find((s) => s.sectors.includes(p.sector) && s.slug !== "turnkey-interior-solutions");
   const [cover, ...rest] = p.images;
+  const related = [...projects.filter((x) => x.sector === p.sector && x.slug !== p.slug), ...projects.filter((x) => x.sector !== p.sector && x.featured && x.slug !== p.slug)].slice(0, 3);
 
   return (
     <article>
@@ -95,6 +97,25 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         ))}
       </section>
 
+      <CtaBand
+        title="Want a space like this?"
+        text={`Tell us about your ${p.sector} project. Plan the layout yourself in sixty seconds, or talk to the designers who built ${p.name}.`}
+        message={`Hello Vibrant Designs, I saw the ${p.name} project on your website and would like something similar.`}
+      />
+
+      <section className="container-x pb-16" aria-labelledby="related-h">
+        <h2 id="related-h" className="eyebrow mb-8">
+          More work like this
+        </h2>
+        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {related.map((r) => (
+            <li key={r.slug}>
+              <ProjectCard p={r} heading="h3" aspect="aspect-[4/3]" />
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="border-t border-line">
         <Link href={`/project/${next.slug}/`} data-cursor="Next" className="group container-x flex flex-col gap-8 py-24 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -108,9 +129,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           )}
         </Link>
       </section>
-      <div className="container-x pb-20">
-        <CtaButton href="/contact-us/">Plan a space like this</CtaButton>
-      </div>
     </article>
   );
 }

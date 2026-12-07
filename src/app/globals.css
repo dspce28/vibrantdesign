@@ -152,3 +152,42 @@ body {
   outline: 2px solid #1ea5df;
   outline-offset: 3px;
 }
+
+/* Plan-your-office slider */
+.planner-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8e2b8f, #e6007e, #e3262c, #f28c1c, #f5c400, #2e9b3a, #1ea5df) 0 0 / var(--p, 50%) 100% no-repeat, var(--color-line);
+  outline: none;
+}
+.planner-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--color-bone);
+  border: 6px solid var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-bone), 0 6px 18px rgb(0 0 0 / 0.25);
+  cursor: grab;
+  transition: transform 0.2s;
+}
+.planner-range::-webkit-slider-thumb:active { transform: scale(1.15); cursor: grabbing; }
+.planner-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-bone);
+  border: 5px solid var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-bone);
+}
+
+/* CTA band glow: the spectrum, slowly rotating */
+.cta-glow {
+  background: conic-gradient(from 0deg, #8e2b8f, #e6007e, #e3262c, #f28c1c, #f5c400, #2e9b3a, #1ea5df, #8e2b8f);
+  animation: spin 18s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-glow { animation: none; }
+}

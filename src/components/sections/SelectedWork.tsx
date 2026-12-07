@@ -3,10 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react";
 import { useState } from "react";
-import { featuredProjects, displayName } from "@/data/projects";
+import { featuredProjects } from "@/data/projects";
 import { company } from "@/data/site";
 import { SplitReveal, FadeUp } from "../motion/Reveal";
 import CtaButton from "../CtaButton";
+import ProjectCard from "../ProjectCard";
 
 /**
  * Desktop: an index list; hovering a row floats that project's photo under the cursor.
@@ -89,16 +90,10 @@ export default function SelectedWork() {
         </motion.div>
 
         {/* Mobile cards */}
-        <ul className="grid gap-10 sm:grid-cols-2 lg:hidden">
+        <ul className="grid gap-8 sm:grid-cols-2 lg:hidden">
           {list.map((p) => (
             <li key={p.slug}>
-              <Link href={`/project/${p.slug}/`} className="block">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-                  <Image src={p.images[0].src} alt={`${displayName(p)} interior`} fill sizes="(min-width:640px) 50vw, 100vw" className="object-cover" />
-                </div>
-                <p className="display mt-4 text-3xl">{p.name}</p>
-                <p className="text-sm text-stone">{p.sector}</p>
-              </Link>
+              <ProjectCard p={p} aspect="aspect-[4/3]" sizes="(min-width:640px) 50vw, 100vw" heading="h3" />
             </li>
           ))}
         </ul>

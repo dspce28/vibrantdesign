@@ -90,8 +90,8 @@ export default function Hero() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <CtaButton href="/projects/">View our work</CtaButton>
-              <CtaButton href="/contact-us/" variant="ghost">
-                Book a consultation
+              <CtaButton href="/plan-your-office/" variant="ghost">
+                Plan your office
               </CtaButton>
             </div>
           </motion.div>

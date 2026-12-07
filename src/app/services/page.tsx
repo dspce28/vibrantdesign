@@ -1,7 +1,7 @@
 import { pageMeta } from "@/lib/seo";
 import PageHero from "@/components/PageHero";
 import ServicesStack from "@/components/sections/ServicesStack";
-import ProcessScroller from "@/components/sections/ProcessScroller";
+import ProcessJourney from "@/components/sections/ProcessJourney";
 
 export const metadata = pageMeta({
   title: "Interior Design & Turnkey Services in Ahmedabad",
@@ -21,7 +21,7 @@ export default function ServicesPage() {
         lede="Vibrant Designs offers architecture, interior design and turnkey execution for commercial and industrial spaces. Pick the type of space you are planning."
       />
       <ServicesStack />
-      <ProcessScroller />
+      <ProcessJourney />
     </>
   );
 }

@@ -37,6 +37,7 @@ ${homeFaqs.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
 ## Pages
 - [About](${SITE_URL}/about/)
 - [Process](${SITE_URL}/process/)
+- [Plan your office — free concept layout and area planner](${SITE_URL}/plan-your-office/)
 - [Recognition](${SITE_URL}/recognition/)
 - [Contact](${SITE_URL}/contact-us/)
 `;

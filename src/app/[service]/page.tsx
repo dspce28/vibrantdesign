@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getService, services } from "@/data/services";
@@ -11,7 +10,8 @@ import PageHero from "@/components/PageHero";
 import ParallaxImage from "@/components/motion/ParallaxImage";
 import { FadeUp } from "@/components/motion/Reveal";
 import FaqList from "@/components/sections/FaqList";
-import CtaButton from "@/components/CtaButton";
+import CtaBand from "@/components/CtaBand";
+import ProjectCard from "@/components/ProjectCard";
 
 // Root-level service URLs (/office-interior-design/) preserve the slugs that already rank.
 export const dynamicParams = false;
@@ -84,12 +84,7 @@ export default async function ServicePage({ params }: { params: Promise<{ servic
           <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (
               <li key={p.slug}>
-                <Link href={`/project/${p.slug}/`} data-cursor="View" className="group block">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-                    <Image src={p.images[0].src} alt={`${p.name} interior`} fill sizes="(min-width:1024px) 33vw, 100vw" className="object-cover transition-transform duration-[1.4s] group-hover:scale-105" />
-                  </div>
-                  <p className="display mt-4 text-2xl">{p.name}</p>
-                </Link>
+                <ProjectCard p={p} heading="h3" aspect="aspect-[4/3]" />
               </li>
             ))}
           </ul>
@@ -97,9 +92,11 @@ export default async function ServicePage({ params }: { params: Promise<{ servic
       )}
 
       <FaqList faqs={s.faqs} title={`${s.name}: common questions`} />
-      <div className="container-x pb-24">
-        <CtaButton href="/contact-us/">Book a free consultation</CtaButton>
-      </div>
+      <CtaBand
+        eyebrow={s.name}
+        title="Let's plan your space."
+        message={`Hello Vibrant Designs, I'd like to discuss a ${s.name.toLowerCase()} project.`}
+      />
     </>
   );
 }

@@ -5,7 +5,8 @@ import Stats from "@/components/sections/Stats";
 import SelectedWork from "@/components/sections/SelectedWork";
 import ServicesStack from "@/components/sections/ServicesStack";
 import TurnkeyBuild from "@/components/sections/TurnkeyBuild";
-import ProcessScroller from "@/components/sections/ProcessScroller";
+import StepInside from "@/components/sections/StepInside";
+import ProcessJourney from "@/components/sections/ProcessJourney";
 import Clients from "@/components/sections/Clients";
 import Sectors from "@/components/sections/Sectors";
 import Founder from "@/components/sections/Founder";
@@ -28,9 +29,10 @@ export default function Home() {
       />
       <Stats />
       <SelectedWork />
+      <StepInside />
       <ServicesStack />
       <TurnkeyBuild />
-      <ProcessScroller />
+      <ProcessJourney />
       <Clients />
       <Sectors />
       <Founder />

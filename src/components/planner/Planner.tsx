@@ -1,0 +1,402 @@
+"use client";
+import dynamic from "next/dynamic";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { company } from "@/data/site";
+import { briefSummary, computeLayout, defaultBrief, moodOf, moods, quantities, styles, type Brief, type MoodId, type WorkStyle } from "@/lib/planner";
+import PlanSvg from "./PlanSvg";
+
+const Model3D = dynamic(() => import("./Model3D"), {
+  ssr: false,
+  loading: () => <div className="grid h-full place-items-center text-sm text-bone/50">Building the model…</div>,
+});
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+function Num({ value, format = (n: number) => Math.round(n).toLocaleString("en-IN") }: { value: number; format?: (n: number) => string }) {
+  const mv = useMotionValue(value);
+  const text = useTransform(mv, format);
+  useEffect(() => {
+    const c = animate(mv, value, { duration: 0.8, ease });
+    return () => c.stop();
+  }, [mv, value]);
+  return <motion.span>{text}</motion.span>;
+}
+
+function Stepper({ label, value, set, min = 0, max = 8 }: { label: string; value: number; set: (n: number) => void; min?: number; max?: number }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <span className="text-[15px] text-bone/85">{label}</span>
+      <div className="flex items-center gap-1 rounded-full border border-line p-1">
+        <button
+          type="button"
+          aria-label={`Fewer ${label}`}
+          onClick={() => set(Math.max(min, value - 1))}
+          disabled={value <= min}
+          className="grid h-8 w-8 place-items-center rounded-full text-lg transition hover:bg-bone hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-bone"
+        >
+          −
+        </button>
+        <span className="w-6 text-center tabular-nums">{value}</span>
+        <button
+          type="button"
+          aria-label={`More ${label}`}
+          onClick={() => set(Math.min(max, value + 1))}
+          disabled={value >= max}
+          className="grid h-8 w-8 place-items-center rounded-full text-lg transition hover:bg-bone hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-bone"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`rounded-full border px-4 py-2 text-[13px] transition-all duration-300 ${on ? "border-bone bg-bone text-ink" : "border-line text-bone/75 hover:border-bone/40"}`}
+    >
+      {on ? "✓ " : "+ "}
+      {children}
+    </button>
+  );
+}
+
+// brief <-> URL hash, so a plan can be shared or revisited
+const keys: (keyof Brief)[] = ["seats", "style", "cabins", "meetings", "conference", "booths", "reception", "pantry", "training", "server", "wellness", "mood"];
+function encode(b: Brief) {
+  return keys.map((k) => (typeof b[k] === "boolean" ? (b[k] ? 1 : 0) : b[k])).join(".");
+}
+function decode(s: string): Brief | null {
+  const p = s.split(".");
+  if (p.length !== keys.length) return null;
+  const b = { ...defaultBrief } as Record<string, unknown>;
+  keys.forEach((k, i) => {
+    const d = defaultBrief[k];
+    b[k] = typeof d === "boolean" ? p[i] === "1" : typeof d === "number" ? Number(p[i]) || d : p[i];
+  });
+  const r = b as Brief;
+  if (!styles.some((x) => x.id === r.style) || !moods.some((m) => m.id === r.mood)) return null;
+  return r;
+}
+
+export default function Planner() {
+  const [b, setB] = useState<Brief>(defaultBrief);
+  const [view, setView] = useState<"plan" | "3d">("plan");
+  const [focus, setFocus] = useState<string | null>(null);
+  const [touring, setTouring] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const loaded = useRef(false);
+
+  const layout = useMemo(() => computeLayout(b), [b]);
+  const mood = moodOf(b.mood);
+  const qty = useMemo(() => quantities(b, layout), [b, layout]);
+  const set = <K extends keyof Brief>(k: K, v: Brief[K]) => setB((o) => ({ ...o, [k]: v }));
+
+  useEffect(() => {
+    const m = window.location.hash.match(/plan=([\w.]+)/);
+    const d = m && decode(m[1]);
+    if (d) setB(d);
+    loaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (!loaded.current) return;
+    history.replaceState(null, "", `#plan=${encode(b)}`);
+  }, [b]);
+
+  // guided walkthrough: hop room to room in 3D
+  const tourRooms = useMemo(() => {
+    const order = ["reception", "conference", "meeting", "principal", "cabin", "lounge", "pantry", "training", "booth", "wellness", "quiet"];
+    return [...layout.rooms].sort((a, c) => order.indexOf(a.kind) - order.indexOf(c.kind)).filter((r, i, a) => a.findIndex((x) => x.kind === r.kind) === i);
+  }, [layout]);
+  useEffect(() => {
+    if (!touring) return;
+    let i = 0;
+    setView("3d");
+    setFocus(tourRooms[0]?.id ?? null);
+    const t = setInterval(() => {
+      i++;
+      if (i >= tourRooms.length) {
+        setTouring(false);
+        setFocus(null);
+        return;
+      }
+      setFocus(tourRooms[i].id);
+    }, 3400);
+    return () => clearInterval(t);
+  }, [touring, tourRooms]);
+
+  const wa = `https://wa.me/${company.contact.whatsapp}?text=${encodeURIComponent(briefSummary(b, layout))}`;
+  const focusRoom = layout.rooms.find((r) => r.id === focus);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[380px_1fr] xl:grid-cols-[420px_1fr]">
+      {/* ---------- controls */}
+      <div className="order-2 lg:order-1">
+        <div className="space-y-8 rounded-[28px] border border-line bg-ink-2/60 p-6 sm:p-8 lg:sticky lg:top-24">
+          <div>
+            <div className="mb-3 flex items-baseline justify-between">
+              <label htmlFor="seats" className="eyebrow">
+                Team size
+              </label>
+              <span className="display text-4xl tabular-nums">{b.seats}</span>
+            </div>
+            <input
+              id="seats"
+              type="range"
+              min={8}
+              max={300}
+              step={2}
+              value={b.seats}
+              onChange={(e) => set("seats", Number(e.target.value))}
+              className="planner-range w-full"
+              style={{ ["--p" as string]: `${((b.seats - 8) / 292) * 100}%` }}
+            />
+            <div className="mt-2 flex justify-between text-[11px] uppercase tracking-[0.2em] text-bone/45">
+              <span>8</span>
+              <span>workstations</span>
+              <span>300</span>
+            </div>
+          </div>
+
+          <div>
+            <p className="eyebrow mb-3">How you work</p>
+            <div className="grid grid-cols-3 gap-2">
+              {styles.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={b.style === s.id}
+                  onClick={() => set("style", s.id as WorkStyle)}
+                  className={`rounded-2xl border px-3 py-3 text-left transition-all duration-300 ${b.style === s.id ? "border-bone bg-bone text-ink" : "border-line hover:border-bone/40"}`}
+                >
+                  <span className="block text-[13px] font-semibold">{s.label}</span>
+                  <span className={`mt-1 block text-[11px] leading-snug ${b.style === s.id ? "text-ink/70" : "text-bone/55"}`}>{s.note}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="divide-y divide-line">
+            <Stepper label="Cabins" value={b.cabins} set={(n) => set("cabins", n)} max={10} />
+            <Stepper label="Meeting rooms" value={b.meetings} set={(n) => set("meetings", n)} max={6} />
+            <Stepper label="Conference rooms" value={b.conference} set={(n) => set("conference", n)} max={3} />
+            <Stepper label="Phone booths" value={b.booths} set={(n) => set("booths", n)} max={6} />
+          </div>
+
+          <div>
+            <p className="eyebrow mb-3">Also include</p>
+            <div className="flex flex-wrap gap-2">
+              <Chip on={b.reception} onClick={() => set("reception", !b.reception)}>
+                Reception
+              </Chip>
+              <Chip on={b.pantry} onClick={() => set("pantry", !b.pantry)}>
+                Café
+              </Chip>
+              <Chip on={b.training} onClick={() => set("training", !b.training)}>
+                Training
+              </Chip>
+              <Chip on={b.server} onClick={() => set("server", !b.server)}>
+                Server
+              </Chip>
+              <Chip on={b.wellness} onClick={() => set("wellness", !b.wellness)}>
+                Wellness
+              </Chip>
+            </div>
+          </div>
+
+          <div>
+            <p className="eyebrow mb-3">Mood</p>
+            <div className="grid grid-cols-2 gap-2">
+              {moods.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={b.mood === m.id}
+                  onClick={() => set("mood", m.id as MoodId)}
+                  className={`group overflow-hidden rounded-2xl border text-left transition-all duration-300 ${b.mood === m.id ? "border-bone ring-1 ring-bone" : "border-line hover:border-bone/40"}`}
+                >
+                  <span className="flex h-10">
+                    {m.materials.map((x) => (
+                      <span key={x.name} className="flex-1 transition-all duration-500 group-hover:first:flex-[2]" style={{ background: x.color }} />
+                    ))}
+                  </span>
+                  <span className="block px-3 py-2 text-[13px] font-semibold">{m.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------- stage */}
+      <div className="order-1 min-w-0 lg:order-2">
+        <div className="relative overflow-hidden rounded-[28px] border border-line bg-[#efe8dd]">
+          <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+            <div className="flex rounded-full bg-[#1a1320]/90 p-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f3eee6] backdrop-blur">
+              {(["plan", "3d"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => {
+                    setTouring(false);
+                    setView(v);
+                  }}
+                  className={`relative rounded-full px-4 py-2 transition-colors ${view === v ? "text-[#1a1320]" : "text-[#f3eee6]/70 hover:text-[#f3eee6]"}`}
+                >
+                  {view === v && <motion.span layoutId="planner-tab" className="absolute inset-0 rounded-full bg-[#f3eee6]" transition={{ duration: 0.5, ease }} />}
+                  <span className="relative">{v === "plan" ? "Floor plan" : "3D model"}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setTouring((t) => !t)}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#1a1320]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f3eee6] backdrop-blur"
+            >
+              <span className="relative grid h-5 w-5 place-items-center rounded-full spectrum-line">
+                {touring ? <span className="h-2 w-2 bg-white" /> : <span className="ml-0.5 h-0 w-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-white" />}
+              </span>
+              {touring ? "Stop tour" : "Play walkthrough"}
+            </button>
+          </div>
+
+          <div className="relative h-[62svh] min-h-[420px] lg:h-[calc(100svh-180px)] lg:max-h-[760px]">
+            <AnimatePresence mode="wait" initial={false}>
+              {view === "plan" ? (
+                <motion.div key="plan" className="absolute inset-0 px-3 pb-16 pt-20 sm:px-8" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} transition={{ duration: 0.5, ease }}>
+                  <PlanSvg
+                    layout={layout}
+                    mood={mood}
+                    show={{ rooms: true, labels: true, furniture: 1, color: true, dims: true }}
+                    highlight={focus}
+                    onRoomClick={(id) => {
+                      setFocus(id);
+                      setView("3d");
+                    }}
+                    className="h-full w-full"
+                  />
+                </motion.div>
+              ) : (
+                <motion.div key="3d" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+                  <Model3D layout={layout} mood={mood} focus={focus} onFocus={(id) => (setTouring(false), setFocus(id))} className="h-full w-full" />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-4 text-[#1a1320] sm:p-5">
+            <span className="rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] backdrop-blur">Concept · illustrative</span>
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={focusRoom?.id ?? "hint"}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="hidden rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[11px] backdrop-blur sm:block"
+              >
+                {focusRoom ? (
+                  <>
+                    Viewing <b>{focusRoom.label}</b> · {focusRoom.w.toFixed(1)} × {focusRoom.d.toFixed(1)} m
+                  </>
+                ) : view === "plan" ? (
+                  "Tap any room to step inside"
+                ) : (
+                  "Drag to orbit · scroll to zoom · tap a room"
+                )}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* ---------- summary */}
+        <div className="mt-6 grid gap-px overflow-hidden rounded-[28px] border border-line bg-line sm:grid-cols-3">
+          {[
+            { k: "Carpet area, approx.", v: <Num value={layout.sqft} />, u: "sq ft" },
+            { k: "Area per seat", v: <Num value={layout.sqftPerSeat} />, u: "sq ft" },
+            { k: "Plate", v: <><Num value={layout.W} format={(n) => n.toFixed(1)} /> × <Num value={layout.D} format={(n) => n.toFixed(1)} /></>, u: "m" },
+          ].map((s) => (
+            <div key={s.k} className="bg-ink p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-bone/55">{s.k}</p>
+              <p className="display mt-2 text-4xl tabular-nums sm:text-5xl">
+                {s.v} <span className="text-base text-bone/55">{s.u}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="rounded-[28px] border border-line p-6">
+            <p className="eyebrow mb-4">Mood board · {mood.name}</p>
+            <p className="mb-5 text-bone/75">{mood.line}</p>
+            <div className="grid grid-cols-4 gap-2">
+              {mood.materials.map((x, i) => (
+                <motion.div key={`${mood.id}-${x.name}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.6, ease }}>
+                  <div className="aspect-[3/4] rounded-xl shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]" style={{ background: `linear-gradient(160deg, ${x.color}, color-mix(in srgb, ${x.color} 78%, black))` }} />
+                  <p className="mt-2 text-[11px] leading-tight text-bone/70">{x.name}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-[28px] border border-line p-6">
+            <p className="eyebrow mb-4">What goes into it</p>
+            <ul className="divide-y divide-line">
+              {qty.map((q) => (
+                <li key={q.item} className="flex items-baseline justify-between gap-4 py-2.5 text-[15px]">
+                  <span className="text-bone/80">{q.item}</span>
+                  <span className="tabular-nums font-semibold">{q.qty}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* ---------- CTA */}
+        <div className="theme-dark relative mt-6 overflow-hidden rounded-[28px] bg-ink p-8 sm:p-10">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-40 blur-3xl spectrum-line" aria-hidden />
+          <p className="eyebrow mb-4">Next step</p>
+          <h2 className="display max-w-xl text-4xl sm:text-5xl">
+            Turn this concept into <span className="italic spectrum-text">your</span> office.
+          </h2>
+          <p className="mt-4 max-w-lg text-bone/75">
+            Send this plan to our design team. We&apos;ll visit your site, measure it, and come back with a real layout, a 3D of every area and a detailed
+            estimate — free.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-3 rounded-full bg-[#25D366] px-7 py-4 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#0b2e17] transition hover:brightness-110"
+            >
+              Send plan on WhatsApp →
+            </a>
+            <a
+              href={company.contact.calendly}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-3 rounded-full border border-line px-7 py-4 text-[13px] font-semibold uppercase tracking-[0.18em] transition hover:border-bone/50"
+            >
+              Book a site visit
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.href);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              }}
+              className="inline-flex items-center gap-3 rounded-full px-5 py-4 text-[13px] font-semibold uppercase tracking-[0.18em] text-bone/70 transition hover:text-bone"
+            >
+              {copied ? "Link copied ✓" : "Copy link to this plan"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

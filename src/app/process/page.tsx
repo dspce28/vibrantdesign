@@ -1,7 +1,7 @@
 import { pageMeta } from "@/lib/seo";
 import PageHero from "@/components/PageHero";
 import TurnkeyBuild from "@/components/sections/TurnkeyBuild";
-import ProcessScroller from "@/components/sections/ProcessScroller";
+import ProcessJourney from "@/components/sections/ProcessJourney";
 import FaqList from "@/components/sections/FaqList";
 import { getService } from "@/data/services";
 
@@ -22,7 +22,7 @@ export default function ProcessPage() {
         italicWords={["keys."]}
         lede="Every project follows the same disciplined path: you approve the layout, the budget and the 3D before anything is built, and you get weekly progress against a dated schedule."
       />
-      <ProcessScroller />
+      <ProcessJourney />
       <TurnkeyBuild />
       <FaqList faqs={getService("turnkey-interior-solutions")!.faqs} title="About turnkey projects" />
     </>
