@@ -250,6 +250,24 @@ function RoomFurniture({ r, m }: { r: Room; m: Mood }) {
           ))}
         </group>
       );
+    case "restroom": {
+      const n = Math.max(2, Math.floor((r.w - 1.6) / 1.1));
+      return (
+        <group>
+          {Array.from({ length: n }).map((_, i) => {
+            const x = r.x + 0.2 + i * 1.1;
+            return (
+              <group key={i}>
+                <Box p={[x + 1.05, 0.9, r.y + r.d - 0.85]} s={[0.04, 1.8, 1.4]} color={m.wall} />
+                <Box p={[x + 0.5, 0.2, r.y + r.d - 0.45]} s={[0.4, 0.4, 0.55]} color="#f7f5f1" rough={0.2} />
+              </group>
+            );
+          })}
+          <Box p={[r.x + r.w - 0.8, 0.85, cz - 0.3]} s={[0.6, 0.06, r.d - 1.2]} color={m.desk} />
+          <Box p={[r.x + r.w - 0.15, 1.4, cz - 0.3]} s={[0.04, 0.8, r.d - 1.4]} color="#cfd9dc" rough={0.05} metal={0.6} />
+        </group>
+      );
+    }
     case "wellness":
       return (
         <group>

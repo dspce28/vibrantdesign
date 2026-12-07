@@ -19,7 +19,7 @@ export type Brief = {
   cabins: number;
   meetings: number;
   conference: number;
-  booths: number;
+  restrooms: boolean;
   reception: boolean;
   pantry: boolean;
   training: boolean;
@@ -43,7 +43,8 @@ export type RoomKind =
   | "pantry"
   | "training"
   | "wellness"
-  | "quiet";
+  | "quiet"
+  | "restroom";
 
 export type Room = { id: string; kind: RoomKind; label: string; x: number; y: number; w: number; d: number; glass: boolean; door: "top" | "bottom" };
 export type Desk = { x: number; y: number; flip: boolean };
@@ -67,13 +68,13 @@ export const defaultBrief: Brief = {
   cabins: 3,
   meetings: 2,
   conference: 1,
-  booths: 2,
+  restrooms: true,
   reception: true,
   pantry: true,
   training: false,
   server: true,
   wellness: false,
-  mood: "walnut",
+  mood: "biophilic",
   plateW: 0,
   plateD: 0,
 };
@@ -180,7 +181,6 @@ const rnd = (n: number) => Math.round(n * 10) / 10;
 
 export function computeLayout(b: Brief): Layout {
   const seats = Math.max(4, Math.min(300, Math.round(b.seats)));
-  const loungePerSeat = b.style === "focus" ? 0.04 : b.style === "balanced" ? 0.08 : 0.13;
 
   // Fixed by Vastu: conference + meetings north (top), reception north-east, principal south-west, pantry south-east.
   // Cabins and the server room go to whichever band is shorter, keeping the plate compact.
@@ -194,9 +194,9 @@ export function computeLayout(b: Brief): Layout {
   const southEast: Spec[] = [];
   if (b.training) southEast.push({ kind: "training", label: "Training", w: 6.8 });
   if (b.wellness) southEast.push({ kind: "wellness", label: "Wellness", w: 2.6 });
-  for (let i = 0; i < b.booths; i++) southEast.push({ kind: "booth", label: "Booth", w: 1.4, glass: true, d: 1.8 });
-  if (b.pantry) southEast.push({ kind: "pantry", label: "Café & pantry", w: Math.min(9, 3.6 + seats * 0.05) });
-  const lounge: Spec = { kind: "lounge", label: "Breakout lounge", w: Math.min(12, Math.max(3.2, seats * loungePerSeat * 1.6)) };
+  if (b.pantry) southEast.push({ kind: "pantry", label: "Pantry", w: Math.min(9, 3.6 + seats * 0.05) });
+  // Restrooms and wash area on the west side of the south band (common Vastu guidance: west / north-west)
+  if (b.restrooms) southWest.push({ kind: "restroom", label: "Restrooms", w: Math.min(6.4, 3.4 + seats * 0.02) });
 
   const flexible: Spec[] = [];
   for (let i = 0; i < Math.max(0, b.cabins - 1); i++) flexible.push({ kind: "cabin", label: `Cabin ${i + 1}`, w: 2.7 });
@@ -206,11 +206,11 @@ export function computeLayout(b: Brief): Layout {
   const southExtra: Spec[] = [];
   for (const r of flexible) {
     const n = w(north) + w(northExtra) + (reception?.w ?? 0);
-    const so = w(southWest) + w(southExtra) + lounge.w + w(southEast);
+    const so = w(southWest) + w(southExtra) + w(southEast);
     (n <= so ? northExtra : southExtra).push(r);
   }
   const top: Spec[] = [...north, ...northExtra, ...(reception ? [reception] : [])];
-  const bottom: Spec[] = [...southWest, ...southExtra, lounge, ...southEast];
+  const bottom: Spec[] = [...southWest, ...southExtra, ...southEast];
 
   const sum = (s: Spec[]) => s.reduce((a, r) => a + r.w, 0);
   const deskCols = (W: number) => {
@@ -252,13 +252,7 @@ export function computeLayout(b: Brief): Layout {
     }
   }
 
-  // fill leftover width: top band gets a quiet room / wider reception, bottom band a wider lounge
-  const gapTop = W - sum(top);
-  if (gapTop > 2.6) top.splice(Math.max(0, top.length - (b.reception ? 1 : 0)), 0, { kind: "quiet", label: "Quiet zone", w: gapTop });
-  else if (top.length) top[top.length - 1].w += gapTop;
-  const gapBottom = W - sum(bottom);
-  if (gapBottom > 4.5) bottom.splice(bottom.indexOf(lounge) + 1, 0, { kind: "quiet", label: "Collab tables", w: gapBottom - 2 }), (lounge.w += 2);
-  else lounge.w += gapBottom;
+  // leftover band width stays open floor: only rooms the visitor chose are drawn
 
   const rooms: Room[] = [];
   let x = 0;
@@ -322,19 +316,20 @@ export const roomTone: Record<RoomKind, number> = {
   training: 0.3,
   wellness: 0.35,
   quiet: 0.2,
+  restroom: 0.15,
 };
 
 export function briefSummary(b: Brief, l: Layout) {
   const m = moodOf(b.mood);
   const parts = [
     b.plateW ? `My space: about ${l.sqft.toLocaleString("en-IN")} sq ft (${(b.plateW * 3.281).toFixed(0)} × ${(b.plateD * 3.281).toFixed(0)} ft)` : "",
-    `${b.seats} workstations (${styles.find((s) => s.id === b.style)?.label.toLowerCase()} style)`,
+    `${b.seats} workstations`,
     b.cabins ? `${b.cabins} cabin${b.cabins > 1 ? "s" : ""}` : "",
     b.meetings ? `${b.meetings} meeting room${b.meetings > 1 ? "s" : ""}` : "",
     b.conference ? `${b.conference} conference room${b.conference > 1 ? "s" : ""}` : "",
-    b.booths ? `${b.booths} phone booth${b.booths > 1 ? "s" : ""}` : "",
+    b.restrooms ? "restrooms & wash area" : "",
     b.reception ? "reception" : "",
-    b.pantry ? "café/pantry" : "",
+    b.pantry ? "pantry" : "",
     b.training ? "training room" : "",
     b.server ? "server room" : "",
     b.wellness ? "wellness room" : "",

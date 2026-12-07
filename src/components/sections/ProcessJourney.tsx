@@ -13,7 +13,7 @@ import CtaButton from "../CtaButton";
  */
 
 const ease = [0.22, 1, 0.36, 1] as const;
-const brief: Brief = { ...defaultBrief, seats: 32, cabins: 3, meetings: 2, booths: 2, mood: "walnut" };
+const brief: Brief = { ...defaultBrief, seats: 32, cabins: 3, meetings: 2, mood: "walnut" };
 
 const stages: PlanShow[] = [
   { dashed: true },

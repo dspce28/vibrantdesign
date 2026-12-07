@@ -11,7 +11,7 @@ const hops: { kind: string; label: string }[] = [
   { kind: "reception", label: "Reception" },
   { kind: "conference", label: "Boardroom" },
   { kind: "principal", label: "Director's cabin" },
-  { kind: "lounge", label: "Breakout" },
+  { kind: "meeting", label: "Meeting room" },
   { kind: "pantry", label: "Café" },
 ];
 

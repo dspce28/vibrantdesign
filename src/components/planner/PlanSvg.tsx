@@ -139,6 +139,26 @@ function RoomFurniture({ r, m, color }: { r: Room; m: Mood; color: boolean }) {
           ))}
         </g>
       );
+    case "restroom": {
+      const n = Math.max(2, Math.floor((r.w - 1.6) / 1.1));
+      return (
+        <g>
+          {Array.from({ length: n }).map((_, i) => {
+            const x = r.x + 0.2 + i * 1.1;
+            return (
+              <g key={i}>
+                <rect x={x} y={r.y + r.d - 1.6} width={1.0} height={1.4} fill="none" stroke={INK} strokeWidth={0.03} />
+                <ellipse cx={x + 0.5} cy={r.y + r.d - 0.55} rx={0.2} ry={0.28} fill={color ? "#f7f5f1" : "none"} stroke={INK} strokeWidth={0.03} />
+              </g>
+            );
+          })}
+          <rect x={r.x + r.w - 1.1} y={r.y + 0.3} width={0.6} height={r.d - 1.2} fill={color ? m.wall : "none"} stroke={INK} strokeWidth={0.03} />
+          {Array.from({ length: Math.max(1, Math.floor((r.d - 1.2) / 0.9)) }).map((_, i) => (
+            <ellipse key={i} cx={r.x + r.w - 0.8} cy={r.y + 0.75 + i * 0.9} rx={0.18} ry={0.14} fill="#f7f5f1" stroke={INK} strokeWidth={0.03} />
+          ))}
+        </g>
+      );
+    }
     case "wellness":
       return <rect x={r.x + 0.4} y={r.y + 0.6} width={r.w - 0.8} height={0.9} rx={0.3} fill={soft} {...s} />;
     case "quiet":

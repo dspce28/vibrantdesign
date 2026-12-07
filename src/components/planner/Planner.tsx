@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { company } from "@/data/site";
-import { briefSummary, computeLayout, defaultBrief, moodOf, moods, quantities, styles, type Brief, type MoodId, type WorkStyle } from "@/lib/planner";
+import { briefSummary, computeLayout, defaultBrief, moodOf, moods, quantities, styles, type Brief } from "@/lib/planner";
 import PlanSvg from "./PlanSvg";
 
 const Model3D = dynamic(() => import("./Model3D"), {
@@ -67,7 +67,7 @@ function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNod
 }
 
 // brief <-> URL hash, so a plan can be shared or revisited
-const keys: (keyof Brief)[] = ["seats", "style", "cabins", "meetings", "conference", "booths", "reception", "pantry", "training", "server", "wellness", "mood", "plateW", "plateD"];
+const keys: (keyof Brief)[] = ["seats", "style", "cabins", "meetings", "conference", "restrooms", "reception", "pantry", "training", "server", "wellness", "mood", "plateW", "plateD"];
 function encode(b: Brief) {
   return keys.map((k) => (typeof b[k] === "boolean" ? (b[k] ? 1 : 0) : b[k])).join(".");
 }
@@ -184,7 +184,7 @@ export default function Planner() {
 
   // guided walkthrough: hop room to room in 3D
   const tourRooms = useMemo(() => {
-    const order = ["reception", "conference", "meeting", "principal", "cabin", "lounge", "pantry", "training", "booth", "wellness", "quiet"];
+    const order = ["reception", "conference", "meeting", "principal", "cabin", "lounge", "pantry", "training", "restroom", "wellness"];
     return [...layout.rooms].sort((a, c) => order.indexOf(a.kind) - order.indexOf(c.kind)).filter((r, i, a) => a.findIndex((x) => x.kind === r.kind) === i);
   }, [layout]);
   useEffect(() => {
@@ -239,29 +239,10 @@ export default function Planner() {
             </div>
           </div>
 
-          <div>
-            <p className="eyebrow mb-3">How you work</p>
-            <div className="grid grid-cols-3 gap-2">
-              {styles.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={b.style === s.id}
-                  onClick={() => set("style", s.id as WorkStyle)}
-                  className={`rounded-2xl border px-3 py-3 text-left transition-all duration-300 ${b.style === s.id ? "border-bone bg-bone text-ink" : "border-line hover:border-bone/40"}`}
-                >
-                  <span className="block text-[13px] font-semibold">{s.label}</span>
-                  <span className={`mt-1 block text-[11px] leading-snug ${b.style === s.id ? "text-ink/70" : "text-bone/55"}`}>{s.note}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="divide-y divide-line">
             <Stepper label="Cabins" value={b.cabins} set={(n) => set("cabins", n)} max={10} />
             <Stepper label="Meeting rooms" value={b.meetings} set={(n) => set("meetings", n)} max={6} />
             <Stepper label="Conference rooms" value={b.conference} set={(n) => set("conference", n)} max={3} />
-            <Stepper label="Phone booths" value={b.booths} set={(n) => set("booths", n)} max={6} />
           </div>
 
           <div>
@@ -271,7 +252,10 @@ export default function Planner() {
                 Reception
               </Chip>
               <Chip on={b.pantry} onClick={() => set("pantry", !b.pantry)}>
-                Café
+                Pantry
+              </Chip>
+              <Chip on={b.restrooms} onClick={() => set("restrooms", !b.restrooms)}>
+                Restrooms & wash
               </Chip>
               <Chip on={b.training} onClick={() => set("training", !b.training)}>
                 Training
@@ -285,27 +269,6 @@ export default function Planner() {
             </div>
           </div>
 
-          <div>
-            <p className="eyebrow mb-3">Mood</p>
-            <div className="grid grid-cols-2 gap-2">
-              {moods.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  aria-pressed={b.mood === m.id}
-                  onClick={() => set("mood", m.id as MoodId)}
-                  className={`group overflow-hidden rounded-2xl border text-left transition-all duration-300 ${b.mood === m.id ? "border-bone ring-1 ring-bone" : "border-line hover:border-bone/40"}`}
-                >
-                  <span className="flex h-10">
-                    {m.materials.map((x) => (
-                      <span key={x.name} className="flex-1 transition-all duration-500 group-hover:first:flex-[2]" style={{ background: x.color }} />
-                    ))}
-                  </span>
-                  <span className="block px-3 py-2 text-[13px] font-semibold">{m.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
@@ -424,19 +387,7 @@ export default function Planner() {
           </div>
         )}
 
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-[28px] border border-line p-6">
-            <p className="eyebrow mb-4">Mood board · {mood.name}</p>
-            <p className="mb-5 text-bone/75">{mood.line}</p>
-            <div className="grid grid-cols-4 gap-2">
-              {mood.materials.map((x, i) => (
-                <motion.div key={`${mood.id}-${x.name}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.6, ease }}>
-                  <div className="aspect-[3/4] rounded-xl shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]" style={{ background: `linear-gradient(160deg, ${x.color}, color-mix(in srgb, ${x.color} 78%, black))` }} />
-                  <p className="mt-2 text-[11px] leading-tight text-bone/70">{x.name}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
+        <div className="mt-6">
           <div className="rounded-[28px] border border-line p-6">
             <p className="eyebrow mb-4">What goes into it</p>
             <ul className="divide-y divide-line">
