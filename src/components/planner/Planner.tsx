@@ -69,7 +69,8 @@ function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNod
 // brief <-> URL hash, so a plan can be shared or revisited
 const keys: (keyof Brief)[] = ["seats", "style", "cabins", "meetings", "conference", "restrooms", "reception", "pantry", "training", "server", "wellness", "mood", "plateW", "plateD"];
 function encode(b: Brief) {
-  return keys.map((k) => (typeof b[k] === "boolean" ? (b[k] ? 1 : 0) : b[k])).join(".");
+  // plate sizes go in centimetres so the link never carries a decimal point
+  return keys.map((k) => (typeof b[k] === "boolean" ? (b[k] ? 1 : 0) : k === "plateW" || k === "plateD" ? Math.round((b[k] as number) * 100) : b[k])).join(".");
 }
 function decode(s: string): Brief | null {
   const p = s.split(".");
@@ -79,6 +80,7 @@ function decode(s: string): Brief | null {
     const d = defaultBrief[k];
     if (p[i] === undefined) return;
     b[k] = typeof d === "boolean" ? p[i] === "1" : typeof d === "number" ? (Number.isFinite(Number(p[i])) ? Number(p[i]) : d) : p[i];
+    if (k === "plateW" || k === "plateD") b[k] = (b[k] as number) / 100;
   });
   const r = b as Brief;
   if (!styles.some((x) => x.id === r.style) || !moods.some((m) => m.id === r.mood)) return null;
@@ -165,6 +167,7 @@ export default function Planner() {
   const [touring, setTouring] = useState(false);
   const [copied, setCopied] = useState(false);
   const loaded = useRef(false);
+  const [linkKey, setLinkKey] = useState(0);
 
   const layout = useMemo(() => computeLayout(b), [b]);
   const mood = moodOf(b.mood);
@@ -174,7 +177,10 @@ export default function Planner() {
   useEffect(() => {
     const m = window.location.hash.match(/plan=([\w.]+)/);
     const d = m && decode(m[1]);
-    if (d) setB(d);
+    if (d) {
+      setB(d);
+      setLinkKey(1); // remount the space input so it shows the linked floor
+    }
     loaded.current = true;
   }, []);
   useEffect(() => {
@@ -212,7 +218,7 @@ export default function Planner() {
       {/* ---------- controls */}
       <div className="order-2 lg:order-1">
         <div className="space-y-8 rounded-[28px] border border-line bg-ink-2/60 p-6 sm:p-8">
-          <SpaceInput b={b} onPlate={(w, d) => setB((o) => ({ ...o, plateW: w, plateD: d }))} />
+          <SpaceInput key={linkKey} b={b} onPlate={(w, d) => setB((o) => ({ ...o, plateW: w, plateD: d }))} />
 
           <div>
             <div className="mb-3 flex items-baseline justify-between">
@@ -242,6 +248,7 @@ export default function Planner() {
           <div className="divide-y divide-line">
             <Stepper label="Cabins" value={b.cabins} set={(n) => set("cabins", n)} max={10} />
             <Stepper label="Meeting rooms" value={b.meetings} set={(n) => set("meetings", n)} max={6} />
+            <Stepper label="Restrooms" value={b.restrooms} set={(n) => set("restrooms", n)} max={10} />
             <Stepper label="Conference rooms" value={b.conference} set={(n) => set("conference", n)} max={3} />
           </div>
 
@@ -253,9 +260,6 @@ export default function Planner() {
               </Chip>
               <Chip on={b.pantry} onClick={() => set("pantry", !b.pantry)}>
                 Pantry
-              </Chip>
-              <Chip on={b.restrooms} onClick={() => set("restrooms", !b.restrooms)}>
-                Restrooms & wash
               </Chip>
               <Chip on={b.training} onClick={() => set("training", !b.training)}>
                 Training

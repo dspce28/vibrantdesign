@@ -236,6 +236,16 @@ export default function PlanSvg({
         );
       })}
 
+      {/* expansion zone on a roomy floor */}
+      {show.rooms && l.spare && l.spare.d > 1 && (
+        <g>
+          <rect x={l.spare.x} y={l.spare.y} width={l.spare.w} height={l.spare.d} rx={0.3} fill={color ? `${mood.plant}14` : "none"} stroke={INK} strokeOpacity={0.45} strokeWidth={0.05} strokeDasharray="0.3 0.2" />
+          <text x={l.spare.x + l.spare.w / 2} y={l.spare.y + l.spare.d / 2 + 0.2} textAnchor="middle" fontSize={Math.min(0.6, l.spare.d * 0.25)} fontWeight={600} letterSpacing={0.05} fill={INK} opacity={0.6} fontFamily="var(--font-manrope), sans-serif">
+            FUTURE EXPANSION · ROOM FOR {l.spare.seats} MORE DESKS
+          </text>
+        </g>
+      )}
+
       {/* rooms */}
       {show.rooms &&
         l.rooms.map((r) => {

@@ -19,7 +19,7 @@ export type Brief = {
   cabins: number;
   meetings: number;
   conference: number;
-  restrooms: boolean;
+  restrooms: number;
   reception: boolean;
   pantry: boolean;
   training: boolean;
@@ -59,6 +59,8 @@ export type Layout = {
   sqftPerSeat: number;
   /** Seats the plate can hold, and whether the plate was given by the visitor. */
   capacity: number;
+  /** Unused workstation area on a visitor's floor, kept for growth. */
+  spare: { x: number; y: number; w: number; d: number; seats: number } | null;
   fixed: boolean;
 };
 
@@ -68,7 +70,7 @@ export const defaultBrief: Brief = {
   cabins: 3,
   meetings: 2,
   conference: 1,
-  restrooms: true,
+  restrooms: 2,
   reception: true,
   pantry: true,
   training: false,
@@ -190,13 +192,14 @@ export function computeLayout(b: Brief): Layout {
   for (let i = 0; i < b.meetings; i++) north.push({ kind: "meeting", label: `Meeting ${i + 1}`, w: 3.4, glass: true });
   const reception: Spec | null = b.reception ? { kind: "reception", label: "Reception", w: Math.min(8, 4.6 + seats * 0.025) } : null;
 
-  const southWest: Spec[] = b.cabins > 0 ? [{ kind: "principal", label: "Principal", w: 4.2 }] : [];
+  const southWest: Spec[] = b.cabins > 0 ? [{ kind: "principal", label: "Director", w: 4.2 }] : [];
   const southEast: Spec[] = [];
   if (b.training) southEast.push({ kind: "training", label: "Training", w: 6.8 });
   if (b.wellness) southEast.push({ kind: "wellness", label: "Wellness", w: 2.6 });
   if (b.pantry) southEast.push({ kind: "pantry", label: "Pantry", w: Math.min(9, 3.6 + seats * 0.05) });
   // Restrooms and wash area on the west side of the south band (common Vastu guidance: west / north-west)
-  if (b.restrooms) southWest.push({ kind: "restroom", label: "Restrooms", w: Math.min(6.4, 3.4 + seats * 0.02) });
+  // one block: a WC per restroom plus a shared wash counter
+  if (b.restrooms > 0) southWest.push({ kind: "restroom", label: "Restrooms", w: 1.7 + b.restrooms * 1.1 });
 
   const flexible: Spec[] = [];
   for (let i = 0; i < Math.max(0, b.cabins - 1); i++) flexible.push({ kind: "cabin", label: `Cabin ${i + 1}`, w: 2.7 });
@@ -233,8 +236,9 @@ export function computeLayout(b: Brief): Layout {
     W = Math.max(b.plateW, b.plateD);
     D = Math.min(b.plateW, b.plateD);
     for (const band of [top, bottom]) {
-      const k = W / sum(band);
-      if (k < 1) band.forEach((r) => (r.w *= k));
+      // squeeze rooms to fit, or let them grow (up to 40%) into spare width
+      const k = Math.min(W / sum(band), 1.4);
+      band.forEach((r) => { if (!(k > 1 && r.kind === "restroom")) r.w *= k; });
     }
     mid = Math.max(0, D - TOP - BOTTOM);
     // tighter benching rows (3.4 m min) on a fixed floor, spread to use the depth
@@ -270,12 +274,17 @@ export function computeLayout(b: Brief): Layout {
   // ---- workstation field, benching in clusters of six
   const desks: Desk[] = [];
   const cols = deskCols(W);
-  const usedW = cols * PITCH + Math.floor((cols - 1) / 6) * 1.0;
+  const rowsUse = fixed ? Math.min(rows, Math.ceil(seats / Math.max(1, cols * 2))) : rows;
+  // balance a partial team across the rows instead of leaving a ragged last row
+  const rowsNeed = Math.max(1, Math.min(rowsUse, Math.ceil(seats / Math.max(1, cols * 2))));
+  const colsUse = Math.min(cols, Math.ceil(seats / (2 * rowsNeed)));
+  const usedW = colsUse * PITCH + Math.floor((colsUse - 1) / 6) * 1.0;
   const x0 = (W - usedW) / 2;
+  // on a roomy fixed floor, keep the team together and leave the rest as an expansion zone
   let placed = 0;
-  for (let r = 0; r < rows && placed < seats; r++) {
+  for (let r = 0; r < rowsUse && placed < seats; r++) {
     const y = TOP + 0.6 + r * pitchY + 0.8;
-    for (let c = 0; c < cols && placed < seats; c++) {
+    for (let c = 0; c < colsUse && placed < seats; c++) {
       const dx = x0 + c * PITCH + Math.floor(c / 6) * 1.0;
       desks.push({ x: rnd(dx), y: rnd(y), flip: false });
       placed++;
@@ -286,8 +295,13 @@ export function computeLayout(b: Brief): Layout {
     }
   }
 
+  let spare: Layout["spare"] = null;
+  if (fixed && rowsUse < rows) {
+    const y = TOP + 0.6 + rowsUse * pitchY + 0.2;
+    spare = { x: SIDE, y: rnd(y), w: rnd(W - SIDE * 2), d: rnd(TOP + mid - 0.4 - y), seats: capacity - Math.min(seats, rowsUse * cols * 2) };
+  }
   const sqft = fixed ? Math.round(W * D * 10.764) : Math.round((W * D * 10.764) / 50) * 50;
-  return { W: rnd(W), D: rnd(D), rooms, desks, work: { x: 0, y: TOP, w: W, d: mid }, sqft, sqftPerSeat: Math.round(sqft / Math.max(1, desks.length)), capacity, fixed };
+  return { W: rnd(W), D: rnd(D), rooms, desks, work: { x: 0, y: TOP, w: W, d: mid }, sqft, sqftPerSeat: Math.round(sqft / Math.max(1, desks.length)), capacity, fixed, spare };
 }
 
 /** Bill-of-quantities style counts, used by the process story and the summary. No prices. */
@@ -327,7 +341,7 @@ export function briefSummary(b: Brief, l: Layout) {
     b.cabins ? `${b.cabins} cabin${b.cabins > 1 ? "s" : ""}` : "",
     b.meetings ? `${b.meetings} meeting room${b.meetings > 1 ? "s" : ""}` : "",
     b.conference ? `${b.conference} conference room${b.conference > 1 ? "s" : ""}` : "",
-    b.restrooms ? "restrooms & wash area" : "",
+    b.restrooms ? `${b.restrooms} restroom${b.restrooms > 1 ? "s" : ""} with wash area` : "",
     b.reception ? "reception" : "",
     b.pantry ? "pantry" : "",
     b.training ? "training room" : "",
