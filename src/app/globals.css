@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0d0c0b;
-  --color-ink-2: #151311;
-  --color-ink-3: #1e1b18;
+  --color-ink: #1a1320;
+  --color-ink-2: #221a2a;
+  --color-ink-3: #2d2336;
   --color-bone: #efe9df;
   --color-bone-2: #e4dccf;
   --color-stone: #a39b8f;
   --color-clay: #6f675d;
   --color-line: rgb(239 233 223 / 0.12);
-  --color-line-dark: rgb(13 12 11 / 0.12);
+  --color-line-dark: rgb(26 19 32 / 0.12);
 
   --color-v1: #8e2b8f;
   --color-v2: #e6007e;
@@ -99,6 +99,16 @@ body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     mix-blend-mode: overlay;
   }
+}
+
+/* Light section: swaps the colour tokens for everything inside it. */
+.theme-light {
+  --color-bone: #1a1320;
+  --color-ink: #f4efe7;
+  --color-stone: #6a6070;
+  --color-line: rgb(26 19 32 / 0.14);
+  background: #efe9df;
+  color: #1a1320;
 }
 
 @keyframes marquee {

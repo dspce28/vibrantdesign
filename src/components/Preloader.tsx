@@ -1,18 +1,21 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { spectrum } from "@/data/site";
 
 /** First-visit-only intro. Purely an overlay: the page underneath is already rendered. */
 export default function Preloader() {
   const [show, setShow] = useState(false);
+  const pathname = usePathname();
   useEffect(() => {
+    if (pathname === "/") return; // the home hero has its own intro
     if (sessionStorage.getItem("vd-intro") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     sessionStorage.setItem("vd-intro", "1");
     setShow(true);
     const t = setTimeout(() => setShow(false), 1900);
     return () => clearTimeout(t);
-  }, []);
+  }, [pathname]);
   return (
     <AnimatePresence>
       {show && (

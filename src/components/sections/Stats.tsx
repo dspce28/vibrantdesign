@@ -11,7 +11,7 @@ export default function Stats() {
     { v: s.teamSize, suf: "+", label: "In-house specialists", sub: "Architects to site leads" },
   ];
   return (
-    <section className="border-y border-line" aria-label="Vibrant Designs in numbers">
+    <section className="theme-light border-y border-line" aria-label="Vibrant Designs in numbers">
       <dl className="container-x grid grid-cols-2 lg:grid-cols-4">
         {items.map((it, i) => (
           <FadeUp key={it.label} delay={i * 0.08} className={`flex flex-col py-12 sm:py-16 ${i % 2 ? "pl-6 sm:pl-10" : ""} ${i > 0 ? "lg:border-l lg:border-line lg:pl-10" : ""} ${i % 2 ? "border-l border-line lg:border-l" : ""}`}>

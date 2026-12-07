@@ -312,8 +312,8 @@ export default function BuildScene({ progress }: { progress: MotionValue<number>
   return (
     <div ref={wrap} className="absolute inset-0">
       <Canvas dpr={[1, 1.75]} camera={{ position: [12, 13, 12], fov: 32 }} frameloop={visible ? "always" : "never"} gl={{ antialias: true }}>
-        <color attach="background" args={["#151311"]} />
-        <fog attach="fog" args={["#151311", 26, 48]} />
+        <color attach="background" args={["#221a2a"]} />
+        <fog attach="fog" args={["#221a2a", 26, 48]} />
         <Lights p={progress} />
         <Rig p={progress} />
         <Shell p={progress} />

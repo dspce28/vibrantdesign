@@ -5,7 +5,8 @@ import { faqLd } from "@/lib/seo";
 /** Native <details> accordion: zero JS, fully crawlable, and emits FAQPage schema. */
 export default function FaqList({ faqs, title = "Questions, answered." }: { faqs: Faq[]; title?: string }) {
   return (
-    <section className="container-x grid gap-12 py-28 sm:py-36 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="faq-h">
+    <section className="theme-light" aria-labelledby="faq-h">
+      <div className="container-x grid gap-12 py-28 sm:py-36 lg:grid-cols-[1fr_1.6fr]">
       <JsonLd data={faqLd(faqs)} />
       <div>
         <p className="eyebrow mb-6">FAQ</p>
@@ -23,6 +24,7 @@ export default function FaqList({ faqs, title = "Questions, answered." }: { faqs
             <p className="max-w-2xl pb-8 leading-relaxed text-bone/70">{f.a}</p>
           </details>
         ))}
+      </div>
       </div>
     </section>
   );

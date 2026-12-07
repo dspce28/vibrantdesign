@@ -1,81 +1,159 @@
 "use client";
 import dynamic from "next/dynamic";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { company } from "@/data/site";
+import { featuredProjects, displayName } from "@/data/projects";
 import CtaButton from "../CtaButton";
 
-const ButterflyScene = dynamic(() => import("../three/ButterflyScene"), { ssr: false });
+const HeroScene = dynamic(() => import("../three/HeroScene"), { ssr: false });
 const ease = [0.22, 1, 0.36, 1] as const;
-
-const lines = [
-  { t: "Workplaces", i: false },
-  { t: "that move", i: true },
-  { t: "people.", i: false },
-];
 
 export default function Hero() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const sceneScale = useTransform(scrollYProgress, [0, 1], [1, 1.25]);
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
+  const fade = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+
+  // landscape hero photos from the featured projects
+  const reel = useMemo(
+    () =>
+      featuredProjects
+        .map((p) => ({ p, img: p.images.find((i) => i.ratio >= 1.3) ?? p.images[0] }))
+        .filter((x) => x.img)
+        .slice(0, 6),
+    [],
+  );
+  const slides = useMemo(() => reel.map((r) => ({ src: r.img.src, ratio: r.img.ratio })), [reel]);
+
+  const [mode, setMode] = useState<"pending" | "intro" | "replay" | "static">("pending");
+  const [idx, setIdx] = useState(-1);
+  const onSlide = useCallback((i: number) => setIdx(i), []);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gl = (() => {
+      try {
+        return !!document.createElement("canvas").getContext("webgl2");
+      } catch {
+        return false;
+      }
+    })();
+    if (reduce || !gl) {
+      setMode("static");
+      setIdx(0);
+      return;
+    }
+    const seen = sessionStorage.getItem("vd-hero");
+    sessionStorage.setItem("vd-hero", "1");
+    setMode(seen ? "replay" : "intro");
+  }, []);
+
+  const ready = idx >= 0;
+  const cur = reel[Math.max(idx, 0)];
 
   return (
-    <section ref={ref} className="grain relative h-[100svh] min-h-[640px] overflow-hidden bg-ink">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_70%_45%,rgba(142,43,143,0.18),transparent_70%)]" />
-      <motion.div className="absolute inset-x-0 top-0 h-[62%] opacity-70 md:inset-0 md:left-[34%] md:h-full md:opacity-100" style={{ scale: sceneScale }}>
-        <ButterflyScene />
+    <section ref={ref} className="relative h-[100svh] min-h-[600px] overflow-hidden bg-ink" aria-label="Introduction">
+      {mode === "static" && (
+        <Image src={reel[0].img.src} alt={`${displayName(reel[0].p)} — interior by Vibrant Designs`} fill priority sizes="100vw" className="object-cover" />
+      )}
+      {(mode === "intro" || mode === "replay") && <HeroScene slides={slides} onSlide={onSlide} skipIntro={mode === "replay"} />}
+
+      {/* legibility */}
+      <motion.div
+        className="pointer-events-none absolute inset-0"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: ready ? 1 : 0 }}
+        transition={{ duration: 1.4 }}
+      >
+        <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-ink/80 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t from-ink via-ink/55 to-transparent" />
+        <div className="absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-ink/45 to-transparent md:block" />
       </motion.div>
 
-      <motion.div className="container-x relative z-10 flex h-full flex-col justify-end pb-14 sm:pb-20" style={{ y, opacity: fade }}>
-        <motion.p className="eyebrow mb-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 1 }}>
-          <span className="hidden sm:inline">Interior design & turnkey fit-outs · </span>Ahmedabad · Since {company.founded}
-        </motion.p>
-        <h1 className="display text-[15vw] sm:text-[11vw] lg:text-[9.5rem]">
-          <span className="sr-only">Vibrant Designs — commercial interior designer in Ahmedabad. </span>
-          {lines.map((l, i) => (
-            <span key={l.t} className="block overflow-hidden pb-[0.08em]" aria-hidden>
-              <motion.span
-                className={`block ${l.i ? "italic spectrum-text" : ""}`}
-                initial={{ y: "105%" }}
-                animate={{ y: "0%" }}
-                transition={{ duration: 1.3, ease, delay: 0.25 + i * 0.12 }}
+      <motion.div className="container-x relative z-10 flex h-full flex-col justify-end pb-8 sm:pb-12" style={{ y, opacity: fade }}>
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <motion.div
+            className="max-w-xl"
+            initial={{ opacity: 0, y: 24 }}
+            animate={ready ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.5, duration: 1, ease }}
+          >
+            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.28em] text-bone/70">
+              Ahmedabad · Since {company.founded}
+            </p>
+            <p className="max-w-md text-[15px] leading-relaxed text-bone/85 sm:text-[17px]">
+              We design and build offices, factories, clinics and campuses — from first sketch to the day you get the keys. One team, one
+              contract, a {company.warrantyYears}-year warranty.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <CtaButton href="/projects/">View our work</CtaButton>
+              <CtaButton href="/contact-us/" variant="ghost">
+                Book a consultation
+              </CtaButton>
+            </div>
+          </motion.div>
+
+          {/* now showing */}
+          <motion.div
+            className="hidden min-w-[260px] md:block"
+            initial={{ opacity: 0, y: 24 }}
+            animate={ready ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.7, duration: 1, ease }}
+          >
+            <p className="mb-3 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-bone/60">
+              Now showing
+              <span className="tabular-nums text-bone/90">
+                {String(Math.max(idx, 0) + 1).padStart(2, "0")} / {String(reel.length).padStart(2, "0")}
+              </span>
+            </p>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={cur.p.slug}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={{ duration: 0.6, ease }}
               >
-                {l.t}
+                <Link href={`/project/${cur.p.slug}/`} className="group block" data-cursor="View">
+                  <span className="display block text-3xl">{displayName(cur.p)}</span>
+                  <span className="mt-1 flex items-center gap-2 text-sm text-bone/70">
+                    {cur.p.sector}
+                    <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
+                  </span>
+                </Link>
+              </motion.div>
+            </AnimatePresence>
+            <div className="mt-4 flex gap-1.5" aria-hidden>
+              {reel.map((r, i) => (
+                <span key={r.p.slug} className={`h-[3px] rounded-full transition-all duration-700 ${i === idx ? "w-10 spectrum-line" : "w-3 bg-bone/30"}`} />
+              ))}
+            </div>
+          </motion.div>
+        </div>
+
+        <h1 className="display mt-8 text-[length:min(15vw,9svh)] sm:mt-10 md:text-[length:min(11.5vw,15.5svh)]">
+          <span className="sr-only">Vibrant Designs — commercial interior designer and turnkey contractor in Ahmedabad. </span>
+          {[
+            <>Workplaces</>,
+            <>
+              <span className="italic spectrum-text">that move</span> people.
+            </>,
+          ].map((l, i) => (
+            <span key={i} className="block overflow-hidden pb-[0.06em]" aria-hidden>
+              <motion.span
+                className="block"
+                initial={{ y: "110%" }}
+                animate={ready ? { y: "0%" } : {}}
+                transition={{ duration: 1.3, ease, delay: 0.15 + i * 0.12 }}
+              >
+                {l}
               </motion.span>
             </span>
           ))}
         </h1>
-        <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-          <motion.p
-            className="max-w-md text-[15px] leading-relaxed text-bone/75 sm:text-lg"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9, duration: 1, ease }}
-          >
-            We design and build offices, factories, clinics and campuses — from first sketch to the day you get the keys. One team, one contract, a {company.warrantyYears}-year warranty.
-          </motion.p>
-          <motion.div className="flex flex-wrap gap-3" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.05, duration: 1, ease }}>
-            <CtaButton href="/projects/">View our work</CtaButton>
-            <CtaButton href="/contact-us/" variant="ghost">
-              Book a consultation
-            </CtaButton>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      <motion.div
-        className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-stone lg:flex"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.6 }}
-        style={{ opacity: fade }}
-      >
-        Scroll
-        <span className="relative block h-10 w-px overflow-hidden bg-line">
-          <motion.span className="absolute inset-x-0 top-0 h-1/2 spectrum-line" animate={{ y: ["-100%", "200%"] }} transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }} />
-        </span>
       </motion.div>
     </section>
   );

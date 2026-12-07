@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Hero from "@/components/sections/Hero";
-import Showreel from "@/components/sections/Showreel";
 import Statement from "@/components/sections/Statement";
 import Stats from "@/components/sections/Stats";
 import SelectedWork from "@/components/sections/SelectedWork";
@@ -23,7 +22,6 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <Showreel />
       <Statement
         eyebrow="Vibrant Designs, in one sentence"
         text={`Vibrant Designs is an Ahmedabad interior design and turnkey firm that has planned, designed and built ${company.stats.projects}+ commercial spaces since ${company.founded} — offices, factories, hospitals, schools and stores that look exceptional and work even better.`}
