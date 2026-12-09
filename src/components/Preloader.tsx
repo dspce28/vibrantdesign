@@ -9,7 +9,7 @@ export default function Preloader() {
   const [show, setShow] = useState(false);
   const pathname = usePathname();
   useEffect(() => {
-    if (pathname === "/") return; // the home hero has its own intro
+    if (pathname === "/" || pathname.startsWith("/lab/")) return; // the home hero has its own intro
     if (sessionStorage.getItem("vd-intro") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     sessionStorage.setItem("vd-intro", "1");
     setShow(true);

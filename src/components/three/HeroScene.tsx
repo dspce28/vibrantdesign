@@ -77,6 +77,103 @@ function Ribbon({ k, color, mobile, state }: { k: number; color: string; mobile:
   );
 }
 
+
+/* ---------------- "paint it real" brush ---------------- */
+
+/**
+ * A small offscreen canvas holds where the visitor has painted (white) and
+ * slowly fades back to black. The shader shows the real photo where it is white
+ * and the blueprint elsewhere. When nobody paints, a ghost brush traces the
+ * butterfly so touch visitors still see the effect.
+ */
+function usePaintMask(enabled: boolean, el: HTMLCanvasElement, mobile: boolean) {
+  return useMemo(() => {
+    if (!enabled || typeof document === "undefined") return null;
+    const cv = document.createElement("canvas");
+    const W = mobile ? 192 : 320;
+    cv.width = W;
+    cv.height = W;
+    const ctx = cv.getContext("2d")!;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, W);
+    const texture = new THREE.CanvasTexture(cv);
+    texture.minFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+
+    let last: { x: number; y: number } | null = null;
+    let lastMove = -10;
+    let clock = 0;
+    let ghostT = 0;
+    let ghostLast: { x: number; y: number } | null = null;
+
+    const dab = (x: number, y: number, r: number) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(255,255,255,0.85)");
+      g.addColorStop(0.55, "rgba(255,255,255,0.6)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const stroke = (a: { x: number; y: number }, b: { x: number; y: number }, r: number) => {
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const n = Math.max(1, Math.ceil(d / (r * 0.3)));
+      for (let i = 1; i <= n; i++) dab(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n, r);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      const rc = el.getBoundingClientRect();
+      const x = ((e.clientX - rc.left) / rc.width) * cv.width;
+      const y = ((e.clientY - rc.top) / rc.height) * cv.height;
+      if (x < 0 || y < 0 || x > cv.width || y > cv.height) {
+        last = null;
+        return;
+      }
+      const p = { x, y };
+      const r = cv.width * (mobile ? 0.15 : 0.1);
+      if (last) stroke(last, p, r);
+      else dab(x, y, r);
+      last = p;
+      lastMove = clock;
+      ghostLast = null;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onMove, { passive: true });
+
+    return {
+      texture,
+      dispose() {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerdown", onMove);
+        texture.dispose();
+      },
+      active: () => clock - lastMove < 1.5,
+      step(dt: number, on: boolean, aspect: number) {
+        clock += dt;
+        // keep brush circles round on screen
+        const H = Math.max(64, Math.round(cv.width / aspect));
+        if (cv.height !== H) {
+          cv.height = H;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, cv.width, H);
+          texture.dispose();
+        }
+        ctx.fillStyle = `rgba(0,0,0,${Math.min(0.12, dt * 0.3)})`;
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        if (on && clock - lastMove > 2.5) {
+          ghostT += dt * 0.55;
+          const t = ghostT;
+          const r = Math.exp(Math.cos(t)) - 2 * Math.cos(4 * t) + 0.18 * Math.sin(3 * t + 2.7);
+          const sc = cv.height * 0.085;
+          const p = { x: cv.width / 2 + Math.sin(t) * r * sc, y: cv.height * 0.48 - Math.cos(t) * r * sc };
+          if (ghostLast) stroke(ghostLast, p, cv.width * (mobile ? 0.1 : 0.06));
+          ghostLast = p;
+        }
+        texture.needsUpdate = true;
+      },
+    };
+  }, [enabled, el, mobile]);
+}
+
 /* ---------------- backdrop shader ---------------- */
 
 const vert = /* glsl */ `
@@ -95,6 +192,25 @@ uniform vec2 uHalf; uniform vec2 uCenter; uniform float uScale;
 uniform float uFill; uniform float uRim; uniform float uDone; uniform float uPx;
 uniform vec2 uPointer; uniform float uTime;
 uniform vec3 uSpec[7];
+uniform sampler2D uMask; uniform float uPaint; uniform vec2 uTexA; uniform vec2 uTexB; uniform vec2 uRes;
+
+// blueprint: Sobel edges of the photo drawn as pale ink on aubergine drafting paper
+float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+float edges(sampler2D t, vec2 uv, vec2 px) {
+  float tl = lum(texture2D(t, uv + px * vec2(-1.0, 1.0)).rgb), tc = lum(texture2D(t, uv + px * vec2(0.0, 1.0)).rgb), tr = lum(texture2D(t, uv + px * vec2(1.0, 1.0)).rgb);
+  float ml = lum(texture2D(t, uv + px * vec2(-1.0, 0.0)).rgb), mr = lum(texture2D(t, uv + px * vec2(1.0, 0.0)).rgb);
+  float bl = lum(texture2D(t, uv + px * vec2(-1.0, -1.0)).rgb), bc = lum(texture2D(t, uv + px * vec2(0.0, -1.0)).rgb), br = lum(texture2D(t, uv + px * vec2(1.0, -1.0)).rgb);
+  float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+  float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
+  return smoothstep(0.1, 0.42, length(vec2(gx, gy)));
+}
+vec3 blueprint(vec3 photo, float e, vec3 paper) {
+  vec2 g = gl_FragCoord.xy / uRes.y * 36.0;
+  vec2 fg = abs(fract(g) - 0.5); vec2 mg = abs(fract(g / 5.0) - 0.5);
+  float grid = (1.0 - smoothstep(0.0, 0.03, min(fg.x, fg.y))) * 0.05 + (1.0 - smoothstep(0.0, 0.012, min(mg.x, mg.y))) * 0.08;
+  vec3 ink = vec3(0.95, 0.93, 0.9);
+  return paper + ink * grid + ink * e * 0.85 + photo * 0.06;
+}
 
 vec2 cover(vec2 uv, float imgAsp, float zoom, vec2 drift) {
   vec2 s = uAsp > imgAsp ? vec2(1.0, imgAsp / uAsp) : vec2(uAsp / imgAsp, 1.0);
@@ -128,6 +244,21 @@ void main() {
   vec2 drift = uPointer * 0.012;
   vec3 a = uHasA > 0.5 ? texture2D(uA, cover(vUv, uAspA, uZoomA, drift)).rgb : bg;
   vec3 b = uHasB > 0.5 ? texture2D(uB, cover(vUv, uAspB, uZoomB, drift)).rgb : bg;
+
+  if (uPaint > 0.001) {
+    // the design: line drawing everywhere the visitor has not painted yet
+    vec3 paper = vec3(0.12, 0.08, 0.15);
+    vec3 bpA = uHasA > 0.5 ? blueprint(a, edges(uA, cover(vUv, uAspA, uZoomA, drift), 1.0 / uTexA), paper) : bg;
+    vec3 bpB = uHasB > 0.5 ? blueprint(b, edges(uB, cover(vUv, uAspB, uZoomB, drift), 1.0 / uTexB), paper) : bg;
+    float pm = smoothstep(0.12, 0.4, texture2D(uMask, vUv).r);
+    float k = uPaint * (1.0 - pm);
+    a = mix(a, bpA, k);
+    b = mix(b, bpB, k);
+    // spectrum glow where reality meets the drawing
+    float seam = smoothstep(0.02, 0.18, pm) * (1.0 - smoothstep(0.18, 0.5, pm));
+    a += spec(vUv.x * 0.8 + vUv.y * 0.4 - uTime * 0.08) * seam * uPaint * 0.7;
+    b += spec(vUv.x * 0.8 + vUv.y * 0.4 - uTime * 0.08) * seam * uPaint * 0.7;
+  }
 
   float m = max(inside * uFill, uDone);
   vec3 col = mix(a, b, m);
@@ -171,8 +302,10 @@ function useTextures(slides: Slide[], mobile: boolean) {
   return tex;
 }
 
-function Scene({ slides, mobile, skipIntro, onSlide }: { slides: Slide[]; mobile: boolean; skipIntro: boolean; onSlide: (i: number) => void }) {
-  const { camera, size } = useThree();
+function Scene({ slides, mobile, skipIntro, onSlide, paint }: { slides: Slide[]; mobile: boolean; skipIntro: boolean; onSlide: (i: number) => void; paint: boolean }) {
+  const { camera, size, gl } = useThree();
+  const brush = usePaintMask(paint, gl.domElement, mobile);
+  useEffect(() => () => brush?.dispose(), [brush]);
   const group = useRef<THREE.Group>(null);
   const tex = useTextures(slides, mobile);
   const state = useRef<SceneState>({ t: skipIntro ? 2.6 : 0, ribbonAlpha: 1, index: -1 });
@@ -203,6 +336,11 @@ function Scene({ slides, mobile, skipIntro, onSlide }: { slides: Slide[]; mobile
       uPointer: { value: new THREE.Vector2() },
       uTime: { value: 0 },
       uSpec: { value: spectrum.map((c) => new THREE.Color(c)) },
+      uMask: { value: null as THREE.Texture | null },
+      uPaint: { value: 0 },
+      uTexA: { value: new THREE.Vector2(1600, 1000) },
+      uTexB: { value: new THREE.Vector2(1600, 1000) },
+      uRes: { value: new THREE.Vector2(1, 1) },
     }),
     [center, baseScale],
   );
@@ -235,6 +373,20 @@ function Scene({ slides, mobile, skipIntro, onSlide }: { slides: Slide[]; mobile
     u.uPx.value = (2 * halfH) / size.height;
     u.uTime.value += dt;
     u.uPointer.value.lerp(pointer.current, 0.04);
+    u.uRes.value.set(size.width, size.height);
+    const sizeOf = (t: THREE.Texture | null, v: THREE.Vector2) => {
+      const im = t?.image as { width?: number; height?: number } | undefined;
+      if (im?.width && im.height) v.set(im.width, im.height);
+    };
+    sizeOf(u.uA.value, u.uTexA.value);
+    sizeOf(u.uB.value, u.uTexB.value);
+    if (brush) {
+      u.uMask.value = brush.texture;
+      // the design appears once the first photo has fully opened
+      const target = seq.current.phase === "intro" ? 0 : 1;
+      u.uPaint.value += (target - u.uPaint.value) * Math.min(1, dt * 0.9);
+      brush.step(dt, seq.current.phase !== "intro", size.width / size.height);
+    }
 
     const sq = seq.current;
     let scale = baseScale;
@@ -276,7 +428,9 @@ function Scene({ slides, mobile, skipIntro, onSlide }: { slides: Slide[]; mobile
       u.uZoomA.value = 1.05 + e * 0.008; // slow push-in
       scale = 0;
       const nxt = (s.index + 1) % slides.length;
-      if (e > HOLD && tex[nxt]) {
+      // while someone is painting, keep the current photo
+      if (brush && brush.active()) sq.start = Math.max(sq.start, s.t - HOLD + 2);
+      if (e > (brush ? HOLD + 3 : HOLD) && tex[nxt]) {
         sq.phase = "open";
         sq.start = s.t;
         sq.next = nxt;
@@ -330,7 +484,7 @@ function Scene({ slides, mobile, skipIntro, onSlide }: { slides: Slide[]; mobile
   );
 }
 
-export default function HeroScene({ slides, onSlide, skipIntro }: { slides: Slide[]; onSlide: (i: number) => void; skipIntro: boolean }) {
+export default function HeroScene({ slides, onSlide, skipIntro, paint = false }: { slides: Slide[]; onSlide: (i: number) => void; skipIntro: boolean; paint?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [mobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
@@ -349,7 +503,7 @@ export default function HeroScene({ slides, onSlide, skipIntro }: { slides: Slid
         gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
         frameloop={visible ? "always" : "never"}
       >
-        <Scene slides={slides} mobile={mobile} skipIntro={skipIntro} onSlide={onSlide} />
+        <Scene slides={slides} mobile={mobile} skipIntro={skipIntro} onSlide={onSlide} paint={paint} />
       </Canvas>
     </div>
   );

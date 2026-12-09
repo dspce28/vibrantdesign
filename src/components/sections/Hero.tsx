@@ -11,7 +11,7 @@ import CtaButton from "../CtaButton";
 const HeroScene = dynamic(() => import("../three/HeroScene"), { ssr: false });
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export default function Hero() {
+export default function Hero({ paint = false }: { paint?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
@@ -59,7 +59,7 @@ export default function Hero() {
       {mode === "static" && (
         <Image src={reel[0].img.src} alt={`${displayName(reel[0].p)} — interior by Vibrant Designs`} fill priority sizes="100vw" className="object-cover" />
       )}
-      {(mode === "intro" || mode === "replay") && <HeroScene slides={slides} onSlide={onSlide} skipIntro={mode === "replay"} />}
+      {(mode === "intro" || mode === "replay") && <HeroScene slides={slides} onSlide={onSlide} skipIntro={mode === "replay"} paint={paint} />}
 
       {/* legibility */}
       <motion.div
@@ -72,6 +72,19 @@ export default function Hero() {
         <div className="absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t from-ink via-ink/55 to-transparent" />
         <div className="absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-ink/45 to-transparent md:block" />
       </motion.div>
+
+      {paint && mode !== "static" && (
+        <motion.p
+          className="pointer-events-none absolute left-1/2 top-24 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black/25 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur-md sm:top-28"
+          initial={{ opacity: 0, y: -8 }}
+          animate={ready ? { opacity: 1, y: 0 } : {}}
+          transition={{ delay: 1.6, duration: 0.8 }}
+        >
+          <span className="h-2 w-2 animate-pulse rounded-full spectrum-line" />
+          <span className="hidden sm:inline">Move to turn the design into reality</span>
+          <span className="sm:hidden">Touch to turn the design real</span>
+        </motion.p>
+      )}
 
       <motion.div className="container-x relative z-10 flex h-full flex-col justify-end pb-8 sm:pb-12" style={{ y, opacity: fade }}>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

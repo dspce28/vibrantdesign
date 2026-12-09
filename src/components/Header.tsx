@@ -30,7 +30,7 @@ export default function Header() {
   return (
     <>
       <motion.header
-        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${(pathname === "/" && !solid) || open ? "theme-dark" : ""} ${solid && !open ? "bg-ink/75 backdrop-blur-xl" : ""}`}
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${((pathname === "/" || pathname.startsWith("/lab/")) && !solid) || open ? "theme-dark" : ""} ${solid && !open ? "bg-ink/75 backdrop-blur-xl" : ""}`}
         animate={{ y: hidden ? "-100%" : "0%" }}
         transition={{ duration: 0.6, ease }}
       >
