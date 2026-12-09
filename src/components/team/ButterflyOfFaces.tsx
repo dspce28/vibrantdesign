@@ -66,6 +66,23 @@ export default function ButterflyOfFaces() {
   const nodes = useRef<(HTMLButtonElement | null)[]>([]);
   const [hover, setHover] = useState<Person | null>(null);
   const paused = useRef(false);
+  // roll call: each face lands with its name in the centre, one by one
+  const STEP = 0.22;
+  const [roll, setRoll] = useState(-1);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setRoll(everyone.length + 1); return; }
+    const t0 = performance.now() + 600;
+    let raf = 0;
+    const step = (now: number) => {
+      const i = Math.floor((now - t0) / (STEP * 1000));
+      setRoll((r) => (r === i ? r : i));
+      if (i <= everyone.length + 8) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [everyone]);
+  const rolling = roll < everyone.length + 6;
+  const current = roll >= 0 && roll < everyone.length ? everyone[roll] : null;
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -123,7 +140,7 @@ export default function ButterflyOfFaces() {
                 className={`face-pop absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-[2px] transition-[transform,box-shadow] duration-300 hover:z-10 hover:scale-[1.6] focus-visible:z-10 focus-visible:scale-[1.6] ${lead ? "h-[9.5%] w-[9.5%]" : "h-[7.2%] w-[7.2%]"}`}
                 style={{
                   background: lead ? `conic-gradient(${spectrum.join(",")},${spectrum[0]})` : deptColor(p.dept),
-                  animationDelay: `${0.6 + i * 0.06}s`,
+                  animationDelay: `${0.6 + i * STEP}s`,
                   boxShadow: hover?.slug === p.slug ? `0 0 0 4px ${lead ? "rgba(255,255,255,.2)" : deptColor(p.dept) + "55"}, 0 12px 30px -8px rgba(0,0,0,.6)` : "0 8px 20px -10px rgba(0,0,0,.6)",
                 }}
               >
@@ -134,6 +151,16 @@ export default function ButterflyOfFaces() {
           );
         })}
       </ul>
+
+      <div aria-hidden className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center text-center transition-opacity duration-700 ${rolling ? "opacity-100" : "opacity-0"}`}>
+        <p className="text-[10px] uppercase tracking-[0.3em] text-bone/50">{current ? `${Math.min(roll + 1, everyone.length)} / ${everyone.length}` : " "}</p>
+        <p key={current?.slug ?? "end"} className="roll-in mt-2 rounded-full bg-ink/85 px-6 py-1.5 font-display shadow-[0_10px_40px_rgba(0,0,0,.5)] text-2xl text-bone backdrop-blur-sm sm:text-4xl">
+          {current ? current.name.split(" ")[0] : roll >= everyone.length ? <span className="spectrum-text italic">One butterfly.</span> : " "}
+        </p>
+        <p className="mt-1 text-[10px] uppercase tracking-[0.22em]" style={{ color: current ? (current.dept === "leadership" ? "#fff" : deptColor(current.dept)) : undefined }}>
+          {current?.role ?? " "}
+        </p>
+      </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[6%] flex justify-center">
         <div className={`rounded-full border border-bone/15 bg-ink/70 px-5 py-2.5 text-center backdrop-blur-md transition-all duration-300 ${hover ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>

@@ -5,7 +5,7 @@ export type Tour = { slug: string; title: string; kind: string; kuula: string };
 
 const q = "logo=0&info=0&fs=1&vr=1&sd=1&thumbs=1&autorotate=0.2&initload=0";
 export const tours: Tour[] = [
-  { slug: "veolia", title: "Veolia", kind: "Corporate office", kuula: `https://kuula.co/share/Ld51V/collection/7Tjhy?${q}` },
+  { slug: "veolia", title: "Veolia, Hyderabad", kind: "Corporate office", kuula: `https://kuula.co/share/Ld51V/collection/7Tjhy?${q}` },
   { slug: "veolia-office", title: "Veolia — office area", kind: "Corporate office", kuula: `https://kuula.co/share/collection/711LY?${q}` },
   { slug: "toyota", title: "Toyota — office area", kind: "Corporate office", kuula: `https://kuula.co/share/collection/7HMqG?${q}` },
   { slug: "misam-kalyani", title: "Misam Kalyani office", kind: "Corporate office", kuula: `https://kuula.co/share/collection/7dMk0?${q}` },

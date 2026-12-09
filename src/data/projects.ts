@@ -64,6 +64,20 @@ const seeds: Seed[] = [
   { slug: "djk-office", name: "DJK Office", sector: "Corporate", summary: "Efficient small office planning with a feature hexagon ceiling." },
   { slug: "bakul-thakkar-office", name: "Bakul Thakkar Office", sector: "Corporate", summary: "A private office balancing executive presence with practical storage." },
   { slug: "medip-office", name: "Medip Office", sector: "Corporate", summary: "Linear lighting, timber joinery and a tidy, efficient office plan." },
+  // From the company profile portfolio (2026)
+  { slug: "veolia-gandhinagar", name: "Veolia", sector: "Corporate", location: "Gandhinagar", summary: "One of several Veolia offices by the studio: long planted workstation runs, glass meeting rooms and exposed red services overhead." },
+  { slug: "vibrant-designs-studio", name: "Vibrant Designs Studio", sector: "Corporate", location: "Ahmedabad", summary: "Our own studio on Sindhu Bhavan Road: a blush reception with display shelving, and a planted open studio under a dark grid ceiling." },
+  { slug: "taj-sankalp", name: "Taj Sankalp, 6th Floor", sector: "Corporate", summary: "A teal-and-timber arrival lounge with cove lighting, and a boardroom of tan leather chairs under a feature ceiling." },
+  { slug: "swati-trinity", name: "Swati Trinity", sector: "Corporate", summary: "Crisp white cabins with crossed linear lights and teal workstation screens that carry one accent through the floor." },
+  { slug: "shree-ram-buildcon", name: "Shree Ram Buildcon", sector: "Corporate", summary: "A sage-green curved reception, branded backlit wall and deep blue workstation bays for a construction firm." },
+  { slug: "ns-office", name: "NS Office", sector: "Corporate", summary: "A living green wall behind the logo, a starburst light feature over marble, and glass cabins beyond." },
+  { slug: "acharya-associates", name: "Acharya Associates", sector: "Professional", summary: "An advocate's office in walnut: a full-height glazed library and teal velvet chairs for client conversations." },
+  { slug: "caps-and-closures-veeglow", name: "Caps & Closures by VeeGlow", sector: "Industrial", summary: "The production company's office: magenta-accented workstations, glass-fronted cabins and an open, bright plan." },
+  { slug: "solvay-auditorium", name: "Solvay Auditorium", sector: "Corporate", summary: "A tiered auditorium with warm cove lighting, angled acoustic wall panels and twin presentation screens." },
+  { slug: "sfintech", name: "Sfintech", sector: "Corporate", summary: "A corporate office in herringbone timber with a backlit art niche and sculpted ceiling coves." },
+  { slug: "ashok-bhatt-office", name: "Ashok Bhatt Office", sector: "Professional", summary: "Design visualisation: a fluted-timber desk set against open display shelving, and a calm sage lounge corner." },
+  { slug: "kunal-choksi-office", name: "Kunal Choksi Office", sector: "Corporate", summary: "Design visualisation: a light-oak executive cabin with floating shelves and a soft-grey visitors' nook." },
+  { slug: "deep-industries", name: "Deep Industries", sector: "Industrial", summary: "Design visualisation: a split-level industrial office with a walnut-clad core and a compact admin floor." },
 ];
 
 const m = media as Record<string, { i: number; ratio: number }[]>;

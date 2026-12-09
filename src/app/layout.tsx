@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import SmoothScroll from "@/components/motion/SmoothScroll";
 import Cursor from "@/components/motion/Cursor";
 import ButterflyCursor from "@/components/ButterflyCursor";
+import LeadCard from "@/components/LeadCard";
 import FloatingCta from "@/components/FloatingCta";
 import Preloader from "@/components/Preloader";
 
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <main id="main">{children}</main>
         <Footer />
         <FloatingCta />
+        <LeadCard />
       </body>
     </html>
   );
