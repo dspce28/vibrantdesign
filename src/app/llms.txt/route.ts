@@ -39,6 +39,7 @@ ${homeFaqs.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
 - [Process](${SITE_URL}/process/)
 - [Plan your office — free concept layout and area planner](${SITE_URL}/plan-your-office/)
 - [Virtual tours — 360° walkthroughs and the Veolia office film](${SITE_URL}/virtual-tours/)
+- [Team — founders, departments and the people who deliver every project](${SITE_URL}/team/)
 - [Recognition](${SITE_URL}/recognition/)
 - [Contact](${SITE_URL}/contact-us/)
 `;

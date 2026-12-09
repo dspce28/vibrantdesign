@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/process/", 0.7),
     page("/plan-your-office/", 0.8),
     page("/virtual-tours/", 0.8),
+    page("/team/", 0.6),
     page("/about/", 0.7),
     page("/recognition/", 0.5),
     page("/blogs/", 0.6, "weekly"),
