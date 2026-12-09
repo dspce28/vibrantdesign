@@ -24,7 +24,7 @@ export default function ButterflyCursor() {
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       const t = e.target as Element | null;
-      const labelled = !!t?.closest?.("[data-cursor]");
+      const labelled = !!t?.closest?.("[data-cursor],iframe,video");
       const native = t instanceof Element && getComputedStyle(t).cursor !== "none";
       visible = !labelled && !native;
       hoverT = t?.closest?.("a,button,[role=button],summary,label") ? 1 : 0;
@@ -63,6 +63,7 @@ export default function ButterflyCursor() {
     window.addEventListener("pointerdown", press);
     window.addEventListener("pointerup", release);
     document.addEventListener("pointerleave", leave);
+    window.addEventListener("blur", leave);
     raf = requestAnimationFrame(tick);
     setOn(true);
     return () => {
@@ -71,6 +72,7 @@ export default function ButterflyCursor() {
       window.removeEventListener("pointerdown", press);
       window.removeEventListener("pointerup", release);
       document.removeEventListener("pointerleave", leave);
+      window.removeEventListener("blur", leave);
       root.removeAttribute("data-bcursor");
     };
   }, []);

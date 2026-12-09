@@ -197,3 +197,4 @@ body {
 html[data-bcursor], html[data-bcursor] body,
 html[data-bcursor] a, html[data-bcursor] button, html[data-bcursor] [role="button"],
 html[data-bcursor] summary, html[data-bcursor] label { cursor: none; }
+html[data-bcursor] iframe, html[data-bcursor] video { cursor: auto; }

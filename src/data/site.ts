@@ -60,6 +60,7 @@ export const company = {
 
 export const nav = [
   { href: "/projects/", label: "Work" },
+  { href: "/virtual-tours/", label: "Virtual tours" },
   { href: "/services/", label: "Services" },
   { href: "/process/", label: "Process" },
   { href: "/plan-your-office/", label: "Plan your office" },
