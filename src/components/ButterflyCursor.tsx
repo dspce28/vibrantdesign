@@ -33,6 +33,8 @@ export default function ButterflyCursor() {
       if (x < -50) { x = tx; y = ty; }
     };
     const leave = () => { visible = false; };
+    // moving into an iframe (a 360° tour) or out of the window: the page stops hearing the mouse
+    const out = (e: PointerEvent) => { if (!e.relatedTarget) visible = false; };
     const press = () => { downT = 1; };
     const release = () => { downT = 0; };
 
@@ -64,6 +66,7 @@ export default function ButterflyCursor() {
     window.addEventListener("pointerup", release);
     document.addEventListener("pointerleave", leave);
     window.addEventListener("blur", leave);
+    window.addEventListener("pointerout", out);
     raf = requestAnimationFrame(tick);
     setOn(true);
     return () => {
@@ -73,6 +76,7 @@ export default function ButterflyCursor() {
       window.removeEventListener("pointerup", release);
       document.removeEventListener("pointerleave", leave);
       window.removeEventListener("blur", leave);
+      window.removeEventListener("pointerout", out);
       root.removeAttribute("data-bcursor");
     };
   }, []);
