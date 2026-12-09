@@ -350,3 +350,37 @@ export function briefSummary(b: Brief, l: Layout) {
   ].filter(Boolean);
   return `Hello Vibrant Designs, I planned an office on your website:\n• ${parts.join("\n• ")}\n• Mood: ${m.name}\n• ${l.fixed ? `Concept fits about ${l.capacity} workstations` : `Concept area: about ${l.sqft.toLocaleString("en-IN")} sq ft`}\nPlease help me plan it properly.`;
 }
+
+/* ---------- measuring tape ---------- */
+
+/** A point on the plan, in metres (x east, y south). */
+export type Mark = { x: number; y: number };
+
+/** Snap a tapped point to the nearest room corner, else to a wall line, else to 5 cm. */
+export function snapMark(p: Mark, l: Layout): Mark {
+  const xs = [0, l.W];
+  const ys = [0, l.D];
+  for (const r of l.rooms) {
+    xs.push(r.x, r.x + r.w);
+    ys.push(r.y, r.y + r.d);
+  }
+  let best: Mark | null = null;
+  let bd = 0.45;
+  for (const x of xs)
+    for (const y of ys) {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bd) (bd = d), (best = { x, y });
+    }
+  if (best) return best;
+  const near = (v: number, list: number[]) => {
+    const n = list.reduce((a, c) => (Math.abs(c - v) < Math.abs(a - v) ? c : a), Infinity);
+    return Math.abs(n - v) < 0.3 ? n : Math.round(v * 20) / 20;
+  };
+  return { x: Math.min(l.W, Math.max(0, near(p.x, xs))), y: Math.min(l.D, Math.max(0, near(p.y, ys))) };
+}
+
+/** "4.25 m · 13′ 11″" */
+export function fmtLen(m: number) {
+  const totalIn = Math.round(m * 39.3701);
+  return `${m.toFixed(2)} m · ${Math.floor(totalIn / 12)}′ ${totalIn % 12}″`;
+}

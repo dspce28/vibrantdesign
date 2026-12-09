@@ -1,10 +1,10 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { Html, Line, OrbitControls } from "@react-three/drei";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
-import type { Layout, Mood, Room } from "@/lib/planner";
+import { fmtLen, type Layout, type Mark, type Mood, type Room } from "@/lib/planner";
 
 /**
  * Concept "maquette" of a Layout: low cut-away walls, glass rooms, instanced
@@ -20,6 +20,9 @@ type Props = {
   mood: Mood;
   focus: string | null;
   onFocus?: (id: string | null) => void;
+  /** Measuring tape (plan metres, read in pairs). Passing onMeasure turns measure mode on. */
+  marks?: Mark[];
+  onMeasure?: (p: Mark) => void;
   className?: string;
 };
 
@@ -49,15 +52,19 @@ function roomWalls(r: Room) {
   return segs;
 }
 
-function Walls({ room, mood, onClick, hot }: { room: Room; mood: Mood; onClick: () => void; hot: boolean }) {
+function Walls({ room, mood, onClick, hot }: { room: Room; mood: Mood; onClick?: () => void; hot: boolean }) {
   const segs = useMemo(() => roomWalls(room), [room]);
   const h = room.glass ? WALL_H * 1.3 : WALL_H;
   return (
     <group
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
+      onClick={
+        onClick
+          ? (e) => {
+              e.stopPropagation();
+              onClick();
+            }
+          : undefined
+      }
     >
       {/* floor tile catches clicks and shows the room tone */}
       <mesh position={[room.x + room.w / 2, 0.012, room.y + room.d / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -372,7 +379,25 @@ function Rig({ layout, focus }: { layout: Layout; focus: string | null }) {
   return null;
 }
 
-function Scene({ layout, mood, focus, onFocus }: Props) {
+/** Moves the DOM measurement labels to their projected screen positions every frame. */
+function LabelTracker({ marks, ox, oz, refs }: { marks: Mark[]; ox: number; oz: number; refs: React.RefObject<(HTMLSpanElement | null)[]> }) {
+  const { camera, size } = useThree();
+  const v = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    for (let i = 1; i < marks.length; i += 2) {
+      const el = refs.current?.[i];
+      if (!el) continue;
+      const a = marks[i - 1];
+      const b = marks[i];
+      v.set(ox + (a.x + b.x) / 2, 0.4, oz + (a.y + b.y) / 2).project(camera);
+      el.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`;
+      el.style.opacity = v.z < 1 ? "1" : "0";
+    }
+  });
+  return null;
+}
+
+function Scene({ layout, mood, focus, onFocus, marks = [], onMeasure, labelRefs }: Props & { labelRefs: React.RefObject<(HTMLSpanElement | null)[]> }) {
   const { ox, oz } = useCentre(layout);
   const hotRoom = layout.rooms.find((r) => r.id === focus);
   const pillars = useMemo(() => {
@@ -397,9 +422,20 @@ function Scene({ layout, mood, focus, onFocus }: Props) {
         shadow-camera-bottom={-layout.D}
         shadow-bias={-0.0004}
       />
-      <group position={[ox, 0, oz]}>
+      <group
+        position={[ox, 0, oz]}
+        onClick={
+          onMeasure
+            ? (e) => {
+                if (e.delta > 6) return; // a drag to orbit, not a tap
+                e.stopPropagation();
+                onMeasure({ x: e.point.x - ox, y: e.point.z - oz });
+              }
+            : undefined
+        }
+      >
         {/* ground + slab */}
-        <mesh position={[layout.W / 2, -0.02, layout.D / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow onClick={() => onFocus?.(null)}>
+        <mesh position={[layout.W / 2, -0.02, layout.D / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow onClick={onMeasure ? undefined : () => onFocus?.(null)}>
           <planeGeometry args={[layout.W + 60, layout.D + 60]} />
           <meshStandardMaterial color="#e6ddd0" roughness={1} />
         </mesh>
@@ -429,10 +465,26 @@ function Scene({ layout, mood, focus, onFocus }: Props) {
         <Desks layout={layout} mood={mood} />
         {layout.rooms.map((r) => (
           <group key={r.id}>
-            <Walls room={r} mood={mood} hot={focus === r.id} onClick={() => onFocus?.(focus === r.id ? null : r.id)} />
+            <Walls room={r} mood={mood} hot={focus === r.id} onClick={onMeasure ? undefined : () => onFocus?.(focus === r.id ? null : r.id)} />
             <RoomFurniture r={r} m={mood} />
           </group>
         ))}
+        {marks.map((m, i) => {
+          const b = i % 2 === 1 ? marks[i - 1] : null;
+          return (
+            <group key={i}>
+              <mesh position={[m.x, 0.06, m.y]} renderOrder={10}>
+                <sphereGeometry args={[0.12, 16, 12]} />
+                <meshBasicMaterial color="#e6007e" depthTest={false} />
+              </mesh>
+              {b && (
+                <>
+                  <Line points={[[b.x, 0.06, b.y], [m.x, 0.06, m.y]]} color="#e6007e" lineWidth={3} depthTest={false} renderOrder={10} />
+                </>
+              )}
+            </group>
+          );
+        })}
         {hotRoom && (
           <Html position={[hotRoom.x + hotRoom.w / 2, WALL_H * 1.9, hotRoom.y + hotRoom.d / 2]} center zIndexRange={[20, 0]}>
             <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#1a1320] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3eee6] shadow-lg">
@@ -451,16 +503,32 @@ function Scene({ layout, mood, focus, onFocus }: Props) {
         enablePan={false}
       />
       <Rig layout={layout} focus={focus} />
+      <LabelTracker marks={marks} ox={ox} oz={oz} refs={labelRefs} />
     </>
   );
 }
 
 export default function Model3D(props: Props) {
+  const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const marks = props.marks ?? [];
   return (
-    <div className={props.className}>
+    <div className={`relative ${props.className ?? ""}`}>
       <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 38, position: [10, 26, 30], near: 0.1, far: 300 }} gl={{ antialias: true }}>
-        <Scene {...props} />
+        <Scene {...props} labelRefs={labelRefs} />
       </Canvas>
+      {marks.map((m, i) =>
+        i % 2 === 1 ? (
+          <span
+            key={i}
+            ref={(el) => {
+              labelRefs.current[i] = el;
+            }}
+            className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-[#1a1320] px-3 py-1.5 text-[11px] font-semibold tabular-nums text-[#f3eee6] opacity-0 shadow-lg"
+          >
+            {fmtLen(Math.hypot(m.x - marks[i - 1].x, m.y - marks[i - 1].y))}
+          </span>
+        ) : null,
+      )}
     </div>
   );
 }

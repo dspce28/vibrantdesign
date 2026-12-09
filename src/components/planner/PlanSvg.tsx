@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "motion/react";
-import type { Layout, Mood, Room } from "@/lib/planner";
+import { fmtLen, type Layout, type Mark, type Mood, type Room } from "@/lib/planner";
+import { useRef } from "react";
 
 /**
  * Architectural floor plan drawn from a Layout (units: metres, north up).
@@ -192,6 +193,8 @@ export default function PlanSvg({
   show = { rooms: true, labels: true, furniture: 1, color: true },
   highlight,
   onRoomClick,
+  marks = [],
+  onMeasure,
   className = "",
 }: {
   layout: Layout;
@@ -199,8 +202,12 @@ export default function PlanSvg({
   show?: PlanShow;
   highlight?: string | null;
   onRoomClick?: (id: string) => void;
+  /** Measuring tape: points in plan metres, read in pairs. Passing onMeasure turns measure mode on. */
+  marks?: Mark[];
+  onMeasure?: (p: Mark) => void;
   className?: string;
 }) {
+  const svgRef = useRef<SVGSVGElement>(null);
   const pad = 2.2;
   const color = !!show.color;
   const furn = show.furniture ?? 0;
@@ -208,7 +215,20 @@ export default function PlanSvg({
   const roomFurn = furn > 0.15;
 
   return (
-    <svg viewBox={`${-pad} ${-pad} ${l.W + pad * 2} ${l.D + pad * 2}`} className={className} role="img" aria-label={`Concept floor plan, about ${l.sqft} square feet`}>
+    <svg
+      ref={svgRef}
+      onClick={
+        onMeasure
+          ? (e) => {
+              const ctm = svgRef.current?.getScreenCTM();
+              if (!ctm) return;
+              const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+              onMeasure({ x: pt.x, y: pt.y });
+            }
+          : undefined
+      }
+      style={onMeasure ? { cursor: "crosshair" } : undefined}
+      viewBox={`${-pad} ${-pad} ${l.W + pad * 2} ${l.D + pad * 2}`} className={className} role="img" aria-label={`Concept floor plan, about ${l.sqft} square feet`}>
       <defs>
         <pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse">
           <path d="M 1 0 L 0 0 0 1" fill="none" stroke={INK} strokeOpacity="0.06" strokeWidth="0.02" />
@@ -349,6 +369,34 @@ export default function PlanSvg({
           </g>
         </g>
       )}
+      {/* measuring tape */}
+      {marks.map((m, i) => {
+        const b = i % 2 === 1 ? marks[i - 1] : null;
+        return (
+          <g key={i} pointerEvents="none">
+            {b && (
+              <g>
+                <line x1={b.x} y1={b.y} x2={m.x} y2={m.y} stroke="#e6007e" strokeWidth={0.07} />
+                {(() => {
+                  const mx = (b.x + m.x) / 2;
+                  const my = (b.y + m.y) / 2;
+                  const t = fmtLen(Math.hypot(m.x - b.x, m.y - b.y));
+                  const w = t.length * 0.27 + 0.5;
+                  return (
+                    <g>
+                      <rect x={mx - w / 2} y={my - 0.42} width={w} height={0.84} rx={0.42} fill="#1a1320" />
+                      <text x={mx} y={my + 0.17} textAnchor="middle" fontSize={0.46} fontWeight={700} fill="#f3eee6" fontFamily="var(--font-manrope), sans-serif">
+                        {t}
+                      </text>
+                    </g>
+                  );
+                })()}
+              </g>
+            )}
+            <circle cx={m.x} cy={m.y} r={0.18} fill="#f3eee6" stroke="#e6007e" strokeWidth={0.07} />
+          </g>
+        );
+      })}
     </svg>
   );
 }

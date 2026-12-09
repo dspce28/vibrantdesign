@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { company } from "@/data/site";
-import { briefSummary, computeLayout, defaultBrief, moodOf, moods, quantities, styles, type Brief } from "@/lib/planner";
+import { briefSummary, computeLayout, defaultBrief, moodOf, moods, quantities, snapMark, styles, type Brief, type Mark } from "@/lib/planner";
 import PlanSvg from "./PlanSvg";
 
 const Model3D = dynamic(() => import("./Model3D"), {
@@ -166,6 +166,8 @@ export default function Planner() {
   const [focus, setFocus] = useState<string | null>(null);
   const [touring, setTouring] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [measure, setMeasure] = useState(false);
+  const [marks, setMarks] = useState<Mark[]>([]);
   const loaded = useRef(false);
   const [linkKey, setLinkKey] = useState(0);
 
@@ -209,6 +211,14 @@ export default function Planner() {
     }, 3400);
     return () => clearInterval(t);
   }, [touring, tourRooms]);
+
+  const addMark = (p: Mark) => setMarks((m) => [...m, snapMark(p, layout)]);
+  // a new plan makes old measurements meaningless
+  const [marksFor, setMarksFor] = useState(layout);
+  if (marksFor !== layout) {
+    setMarksFor(layout);
+    setMarks([]);
+  }
 
   const wa = `https://wa.me/${company.contact.whatsapp}?text=${encodeURIComponent(briefSummary(b, layout))}`;
   const focusRoom = layout.rooms.find((r) => r.id === focus);
@@ -296,9 +306,35 @@ export default function Planner() {
                 </button>
               ))}
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+            {measure && marks.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMarks([])}
+                className="rounded-full bg-[#f3eee6]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#1a1320] backdrop-blur"
+              >
+                Clear
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setTouring((t) => !t)}
+              aria-pressed={measure}
+              onClick={() => {
+                setTouring(false);
+                setFocus(null);
+                setMeasure((m) => !m);
+              }}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] backdrop-blur transition-colors ${measure ? "bg-[#e6007e] text-white" : "bg-[#1a1320]/90 text-[#f3eee6]"}`}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+                <rect x="1" y="5" width="14" height="6" rx="1" stroke="currentColor" />
+                <path d="M4 5v2.5M7 5v3.5M10 5v2.5M13 5v3.5" stroke="currentColor" />
+              </svg>
+              {measure ? "Done" : "Measure"}
+            </button>
+            <button
+              type="button"
+              onClick={() => (setMeasure(false), setTouring((t) => !t))}
               className="group inline-flex items-center gap-2 rounded-full bg-[#1a1320]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f3eee6] backdrop-blur"
             >
               <span className="relative grid h-5 w-5 place-items-center rounded-full spectrum-line">
@@ -306,6 +342,7 @@ export default function Planner() {
               </span>
               {touring ? "Stop tour" : "Play walkthrough"}
             </button>
+            </div>
           </div>
 
           <div className="relative h-[62svh] min-h-[420px] lg:h-[calc(100svh-180px)] lg:max-h-[760px]">
@@ -317,16 +354,22 @@ export default function Planner() {
                     mood={mood}
                     show={{ rooms: true, labels: true, furniture: 1, color: true, dims: true }}
                     highlight={focus}
-                    onRoomClick={(id) => {
-                      setFocus(id);
-                      setView("3d");
-                    }}
+                    onRoomClick={
+                      measure
+                        ? undefined
+                        : (id) => {
+                            setFocus(id);
+                            setView("3d");
+                          }
+                    }
+                    marks={marks}
+                    onMeasure={measure ? addMark : undefined}
                     className="h-full w-full"
                   />
                 </motion.div>
               ) : (
                 <motion.div key="3d" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-                  <Model3D layout={layout} mood={mood} focus={focus} onFocus={(id) => (setTouring(false), setFocus(id))} className="h-full w-full" />
+                  <Model3D layout={layout} mood={mood} focus={focus} onFocus={(id) => (setTouring(false), setFocus(id))} marks={marks} onMeasure={measure ? addMark : undefined} className="h-full w-full" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -336,13 +379,17 @@ export default function Planner() {
             <span className="rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] backdrop-blur">Concept · illustrative</span>
             <AnimatePresence mode="wait">
               <motion.span
-                key={focusRoom?.id ?? "hint"}
+                key={measure ? "measure" : (focusRoom?.id ?? "hint")}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 className="hidden rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[11px] backdrop-blur sm:block"
               >
-                {focusRoom ? (
+                {measure ? (
+                  <>
+                    <b>Measuring</b> · tap two points · snaps to corners and walls{layout.fixed ? "" : " · concept sizes"}
+                  </>
+                ) : focusRoom ? (
                   <>
                     Viewing <b>{focusRoom.label}</b> · {focusRoom.w.toFixed(1)} × {focusRoom.d.toFixed(1)} m
                   </>
