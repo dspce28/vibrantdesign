@@ -3,8 +3,8 @@ import { motion, useMotionValue, useSpring, AnimatePresence } from "motion/react
 import { useEffect, useState } from "react";
 
 /**
- * Custom cursor for fine pointers only. Any element with data-cursor="View"
- * (or any label) expands the cursor into a labelled disc.
+ * Labelled disc for fine pointers: any element with data-cursor="View" (or any
+ * label) shows it. Elsewhere it is hidden and the butterfly cursor leads.
  */
 export default function Cursor() {
   const [enabled, setEnabled] = useState(false);
@@ -38,17 +38,18 @@ export default function Cursor() {
     };
   }, [x, y]);
 
+  // the butterfly is the everyday pointer; this disc only appears over [data-cursor]
   if (!enabled) return null;
   const big = label !== null;
   return (
     <motion.div
       aria-hidden
-      className="cursor-dot pointer-events-none fixed left-0 top-0 z-[100] mix-blend-difference"
+      className="pointer-events-none fixed left-0 top-0 z-[100] mix-blend-difference"
       style={{ x: sx, y: sy }}
     >
       <motion.div
         className="flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[11px] font-semibold uppercase tracking-[0.2em] text-black"
-        animate={{ width: big ? 96 : 10, height: big ? 96 : 10, scale: down ? 0.8 : 1 }}
+        animate={{ width: big ? 96 : 10, height: big ? 96 : 10, scale: down ? 0.8 : 1, opacity: big ? 1 : 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 25 }}
       >
         <AnimatePresence>

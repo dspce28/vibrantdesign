@@ -8,8 +8,6 @@ import { company } from "@/data/site";
 import { featuredProjects, displayName } from "@/data/projects";
 import CtaButton from "../CtaButton";
 
-import ButterflyCursor from "../ButterflyCursor";
-
 const HeroScene = dynamic(() => import("../three/HeroScene"), { ssr: false });
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -75,7 +73,6 @@ export default function Hero({ paint = false }: { paint?: boolean }) {
         <div className="absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-ink/45 to-transparent md:block" />
       </motion.div>
 
-      {paint && mode !== "static" && <ButterflyCursor scope={ref} />}
       {paint && mode !== "static" && (
         <motion.p
           className="pointer-events-none absolute left-1/2 top-24 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black/25 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur-md sm:top-28"

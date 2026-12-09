@@ -192,5 +192,8 @@ body {
   .cta-glow { animation: none; }
 }
 
-/* the butterfly cursor on /lab pages replaces the dot */
-html[data-butterfly] .cursor-dot { opacity: 0; }
+/* the logo butterfly is the pointer (set by ButterflyCursor on fine pointers);
+   fields, sliders and inline cursors such as the measuring crosshair keep theirs */
+html[data-bcursor], html[data-bcursor] body,
+html[data-bcursor] a, html[data-bcursor] button, html[data-bcursor] [role="button"],
+html[data-bcursor] summary, html[data-bcursor] label { cursor: none; }
