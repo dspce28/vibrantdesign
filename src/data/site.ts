@@ -66,7 +66,6 @@ export const nav = [
   { href: "/virtual-tours/", label: "Virtual tours" },
   { href: "/plan-your-office/", label: "Plan your office" },
   { href: "/contact-us/", label: "Contact us" },
-  { href: "/about/", label: "Studio" },
   { href: "/blogs/", label: "Journal" },
 ];
 

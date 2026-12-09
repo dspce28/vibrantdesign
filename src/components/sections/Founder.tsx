@@ -28,7 +28,7 @@ export default function Founder() {
             Our promise is the one in our name: to transform your crazy dreams into reality — with multiple design options, honest budgets and committed timelines.
           </p>
           <div className="mt-10">
-            <CtaButton href="/about/" variant="ghost">
+            <CtaButton href="/team/" variant="ghost">
               Meet the studio
             </CtaButton>
           </div>
