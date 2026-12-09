@@ -36,8 +36,8 @@ export default function Header() {
       >
         <div className="container-x flex h-20 items-center justify-between gap-6">
           <Logo className="w-36 sm:w-44" />
-          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex xl:gap-9">
-            {nav.slice(0, 6).map((n) => (
+          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-8">
+            {nav.slice(0, 7).map((n) => (
               <Link
                 key={n.href}
                 href={n.href}

@@ -60,14 +60,14 @@ export const company = {
 
 export const nav = [
   { href: "/projects/", label: "Work" },
-  { href: "/virtual-tours/", label: "Virtual tours" },
   { href: "/services/", label: "Services" },
   { href: "/process/", label: "Process" },
-  { href: "/plan-your-office/", label: "Plan your office" },
   { href: "/team/", label: "Team" },
+  { href: "/virtual-tours/", label: "Virtual tours" },
+  { href: "/plan-your-office/", label: "Plan your office" },
+  { href: "/contact-us/", label: "Contact us" },
   { href: "/about/", label: "Studio" },
   { href: "/blogs/", label: "Journal" },
-  { href: "/contact-us/", label: "Contact" },
 ];
 
 // The seven ribbons of the butterfly mark, sampled from the logo.
