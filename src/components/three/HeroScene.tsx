@@ -194,7 +194,7 @@ uniform vec2 uPointer; uniform float uTime;
 uniform vec3 uSpec[7];
 uniform sampler2D uMask; uniform float uPaint; uniform vec2 uTexA; uniform vec2 uTexB; uniform vec2 uRes;
 
-// blueprint: Sobel edges of the photo drawn as pale ink on aubergine drafting paper
+// blueprint: Sobel edges of the photo drawn as white ink on prussian-blue paper
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float edges(sampler2D t, vec2 uv, vec2 px) {
   float tl = lum(texture2D(t, uv + px * vec2(-1.0, 1.0)).rgb), tc = lum(texture2D(t, uv + px * vec2(0.0, 1.0)).rgb), tr = lum(texture2D(t, uv + px * vec2(1.0, 1.0)).rgb);
@@ -202,14 +202,35 @@ float edges(sampler2D t, vec2 uv, vec2 px) {
   float bl = lum(texture2D(t, uv + px * vec2(-1.0, -1.0)).rgb), bc = lum(texture2D(t, uv + px * vec2(0.0, -1.0)).rgb), br = lum(texture2D(t, uv + px * vec2(1.0, -1.0)).rgb);
   float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
   float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
-  return smoothstep(0.1, 0.42, length(vec2(gx, gy)));
+  return smoothstep(0.24, 0.42, length(vec2(gx, gy)));
 }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
+}
+// a real cyanotype sheet: prussian-blue paper, white ink, drafting grid, frame and crop marks
 vec3 blueprint(vec3 photo, float e, vec3 paper) {
-  vec2 g = gl_FragCoord.xy / uRes.y * 36.0;
+  vec2 fc = gl_FragCoord.xy / uRes.y;
+  float mott = vnoise(fc * 7.0) * 0.6 + vnoise(fc * 23.0) * 0.4;
+  vec3 col = paper * (0.86 + mott * 0.26);
+  vec3 ink = vec3(0.86, 0.94, 1.0);
+  vec2 g = fc * 48.0;
   vec2 fg = abs(fract(g) - 0.5); vec2 mg = abs(fract(g / 5.0) - 0.5);
-  float grid = (1.0 - smoothstep(0.0, 0.03, min(fg.x, fg.y))) * 0.05 + (1.0 - smoothstep(0.0, 0.012, min(mg.x, mg.y))) * 0.08;
-  vec3 ink = vec3(0.95, 0.93, 0.9);
-  return paper + ink * grid + ink * e * 0.85 + photo * 0.06;
+  float grid = (1.0 - smoothstep(0.0, 0.045, min(fg.x, fg.y))) * 0.06 + (1.0 - smoothstep(0.0, 0.016, min(mg.x, mg.y))) * 0.12;
+  // tonal hatching so volumes read like a drafted elevation
+  float l = lum(photo);
+  float hatch = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 7.0)) * smoothstep(0.35, 0.08, l) * 0.045;
+  // frame: double border inset from the sheet edge, plus corner crop marks
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 dpx = min(uv, 1.0 - uv) * uRes;
+  float m1 = 22.0, m2 = 30.0;
+  float frame = (1.0 - smoothstep(0.0, 1.2, abs(min(dpx.x, dpx.y) - m1))) * 0.5
+              + (1.0 - smoothstep(0.0, 0.8, abs(min(dpx.x, dpx.y) - m2))) * 0.28;
+  frame *= step(m1 - 2.0, min(dpx.x, dpx.y) + 2.0);
+  float ink2 = clamp(e, 0.0, 1.0);
+  float grain = 0.85 + hash(gl_FragCoord.xy) * 0.15;
+  return col + ink * (grid + hatch + frame) + ink * ink2 * 0.92 * grain;
 }
 
 vec2 cover(vec2 uv, float imgAsp, float zoom, vec2 drift) {
@@ -247,9 +268,9 @@ void main() {
 
   if (uPaint > 0.001) {
     // the design: line drawing everywhere the visitor has not painted yet
-    vec3 paper = vec3(0.12, 0.08, 0.15);
-    vec3 bpA = uHasA > 0.5 ? blueprint(a, edges(uA, cover(vUv, uAspA, uZoomA, drift), 1.0 / uTexA), paper) : bg;
-    vec3 bpB = uHasB > 0.5 ? blueprint(b, edges(uB, cover(vUv, uAspB, uZoomB, drift), 1.0 / uTexB), paper) : bg;
+    vec3 paper = vec3(0.07, 0.25, 0.52);
+    vec3 bpA = uHasA > 0.5 ? blueprint(a, edges(uA, cover(vUv, uAspA, uZoomA, drift), 1.7 / uTexA), paper) : bg;
+    vec3 bpB = uHasB > 0.5 ? blueprint(b, edges(uB, cover(vUv, uAspB, uZoomB, drift), 1.7 / uTexB), paper) : bg;
     float pm = smoothstep(0.12, 0.4, texture2D(uMask, vUv).r);
     float k = uPaint * (1.0 - pm);
     a = mix(a, bpA, k);
