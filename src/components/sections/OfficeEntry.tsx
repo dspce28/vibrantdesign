@@ -6,6 +6,7 @@ import { company } from "@/data/site";
 import { featuredProjects, displayName } from "@/data/projects";
 import CtaButton from "../CtaButton";
 import Hero from "./Hero";
+import SafeSection from "../SafeSection";
 
 const OfficeScene = dynamic(() => import("../three/OfficeScene"), { ssr: false });
 
@@ -69,7 +70,11 @@ export default function OfficeEntry() {
     <section ref={ref} className="theme-dark relative h-[620vh] bg-[#15101a]" aria-label="Walk into the Vibrant Designs studio">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: ready ? 1 : 0 }} transition={{ duration: 1.2 }}>
-          {mode === "3d" && <OfficeScene progress={progress} art={art} hero={`${hero.img.src}-1600.webp`} onReady={() => setReady(true)} />}
+          {mode === "3d" && (
+            <SafeSection onError={() => setMode("static")}>
+              <OfficeScene progress={progress} art={art} hero={`${hero.img.src}-1600.webp`} onReady={() => setReady(true)} />
+            </SafeSection>
+          )}
         </motion.div>
 
         {/* legibility */}

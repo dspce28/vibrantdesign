@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { company } from "@/data/site";
 import { briefSummary, computeLayout, defaultBrief, moodOf, moods, quantities, snapMark, styles, type Brief, type Mark } from "@/lib/planner";
 import PlanSvg from "./PlanSvg";
+import SafeSection from "../SafeSection";
 
 const Model3D = dynamic(() => import("./Model3D"), {
   ssr: false,
@@ -369,7 +370,9 @@ export default function Planner() {
                 </motion.div>
               ) : (
                 <motion.div key="3d" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-                  <Model3D layout={layout} mood={mood} focus={focus} onFocus={(id) => (setTouring(false), setFocus(id))} marks={marks} onMeasure={measure ? addMark : undefined} className="h-full w-full" />
+                  <SafeSection fallback={<p className="flex h-full w-full items-center justify-center p-6 text-center text-sm opacity-70">The 3D view could not start in this browser. Turning on graphics acceleration in the browser settings usually fixes it.</p>}>
+                    <Model3D layout={layout} mood={mood} focus={focus} onFocus={(id) => (setTouring(false), setFocus(id))} marks={marks} onMeasure={measure ? addMark : undefined} className="h-full w-full" />
+                  </SafeSection>
                 </motion.div>
               )}
             </AnimatePresence>

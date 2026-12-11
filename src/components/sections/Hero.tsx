@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { company } from "@/data/site";
 import { featuredProjects, displayName } from "@/data/projects";
 import CtaButton from "../CtaButton";
+import SafeSection from "../SafeSection";
 
 const HeroScene = dynamic(() => import("../three/HeroScene"), { ssr: false });
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -59,7 +60,16 @@ export default function Hero({ paint = false }: { paint?: boolean }) {
       {mode === "static" && (
         <Image src={reel[0].img.src} alt={`${displayName(reel[0].p)} — interior by Vibrant Designs`} fill priority sizes="100vw" className="object-cover" />
       )}
-      {(mode === "intro" || mode === "replay") && <HeroScene slides={slides} onSlide={onSlide} skipIntro={mode === "replay"} paint={paint} />}
+      {(mode === "intro" || mode === "replay") && (
+        <SafeSection
+          onError={() => {
+            setMode("static");
+            setIdx(0);
+          }}
+        >
+          <HeroScene slides={slides} onSlide={onSlide} skipIntro={mode === "replay"} paint={paint} />
+        </SafeSection>
+      )}
 
       {/* legibility */}
       <motion.div

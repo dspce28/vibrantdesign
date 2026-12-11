@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { useRef, useState } from "react";
+import SafeSection from "../SafeSection";
 
 const BuildScene = dynamic(() => import("../three/BuildScene"), { ssr: false });
 
@@ -31,7 +32,9 @@ export default function TurnkeyBuild() {
   return (
     <section ref={ref} className="theme-dark relative h-[520vh] bg-ink-2" aria-labelledby="turnkey-h">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <BuildScene progress={progress} />
+        <SafeSection>
+          <BuildScene progress={progress} />
+        </SafeSection>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-2 via-transparent to-ink-2/80 lg:bg-gradient-to-r lg:from-ink-2 lg:via-ink-2/20 lg:to-transparent" />
         <div className="container-x pointer-events-none relative z-10 flex h-full flex-col justify-between py-28">
           <div>

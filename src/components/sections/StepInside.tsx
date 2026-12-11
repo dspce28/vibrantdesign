@@ -4,6 +4,7 @@ import { motion, useInView } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { computeLayout, defaultBrief, moodOf, moods, type MoodId } from "@/lib/planner";
 import CtaButton from "../CtaButton";
+import SafeSection from "../SafeSection";
 
 const Model3D = dynamic(() => import("../planner/Model3D"), { ssr: false });
 
@@ -40,7 +41,11 @@ export default function StepInside() {
         </div>
 
         <div ref={ref} className="relative overflow-hidden rounded-[32px] border border-line bg-[#efe8dd] shadow-[0_40px_100px_-50px_rgb(26_19_32/0.55)]">
-          <div className="h-[62svh] min-h-[420px] lg:h-[78svh]">{near && <Model3D layout={layout} mood={moodOf(mood)} focus={focus} onFocus={setFocus} className="h-full w-full" />}</div>
+          <div className="h-[62svh] min-h-[420px] lg:h-[78svh]">{near && (
+              <SafeSection fallback={<p className="flex h-full w-full items-center justify-center p-6 text-center text-sm opacity-70">The 3D view could not start in this browser. Turning on graphics acceleration in the browser settings usually fixes it.</p>}>
+                <Model3D layout={layout} mood={moodOf(mood)} focus={focus} onFocus={setFocus} className="h-full w-full" />
+              </SafeSection>
+            )}</div>
 
           <div className="absolute inset-x-0 top-0 flex flex-wrap gap-2 p-4 sm:p-6">
             {hops.map((h) => {
