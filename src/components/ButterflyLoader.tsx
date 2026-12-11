@@ -28,8 +28,18 @@ export default function ButterflyLoader({ play, ready, onDone }: { play: boolean
     const root = document.documentElement;
     const prev = root.style.overflow;
     root.style.overflow = "hidden";
+    // the smooth-scroll library listens to the wheel itself, so swallow scroll input until the loader is gone
+    const block = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const opts = { capture: true, passive: false } as const;
+    window.addEventListener("wheel", block, opts);
+    window.addEventListener("touchmove", block, opts);
     return () => {
       clearTimeout(t);
+      window.removeEventListener("wheel", block, opts);
+      window.removeEventListener("touchmove", block, opts);
       root.style.overflow = prev;
     };
   }, [play]);

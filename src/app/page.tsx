@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import FilmEntry from "@/components/sections/FilmEntry";
+import Hero from "@/components/sections/Hero";
+import SafeSection from "@/components/SafeSection";
 import Statement from "@/components/sections/Statement";
 import Stats from "@/components/sections/Stats";
 import SelectedWork from "@/components/sections/SelectedWork";
@@ -22,7 +24,9 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <FilmEntry />
+      <SafeSection fallback={<Hero />}>
+        <FilmEntry />
+      </SafeSection>
       <div id="after-entry" />
       <Statement
         eyebrow="Vibrant Designs, in one sentence"
