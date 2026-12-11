@@ -7,11 +7,11 @@ import { SITE_URL } from "@/data/site";
 import { film } from "@/data/tours";
 
 export const metadata = pageMeta({
-  title: "Virtual Tours — 360° Office Walkthroughs",
+  title: "Virtual Tours — Project Films and 360° Walkthroughs",
   description:
-    "Walk through offices by Vibrant Designs in 360°: Veolia, Toyota and more. Watch the Veolia office film, look around every room and see the finish before you visit.",
+    "Watch 34 walkthrough films of offices, factories and homes by Vibrant Designs, and step inside 16 spaces in 360°: Veolia, Zomato, Sodexo, Toyota and more.",
   path: "/virtual-tours/",
-  keywords: ["office virtual tour", "360 office walkthrough", "office interior Ahmedabad", "Veolia office interior"],
+  keywords: ["office virtual tour", "office walkthrough video", "360 office walkthrough", "office interior Ahmedabad", "bungalow interior tour"],
 });
 
 export default function VirtualToursPage() {
@@ -39,7 +39,7 @@ export default function VirtualToursPage() {
         eyebrow="Virtual tours"
         title="Walk the floor before you visit."
         italicWords={["before", "you", "visit."]}
-        lede="Our offices, room by room, in 360°. Look up at the ceilings, down at the joinery, and across every workstation, from your desk or a VR headset."
+        lede="Films of the offices, factories and homes we have built, and 360° tours you can steer yourself. Look up at the ceilings, down at the joinery, and across every workstation."
       />
       <VirtualTours />
       <CtaBand />

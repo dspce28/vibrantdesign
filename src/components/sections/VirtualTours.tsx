@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { tours, film, type Tour } from "@/data/tours";
 import { company } from "@/data/site";
+import ProjectFilms from "@/components/sections/ProjectFilms";
 
 const wa = (text: string) => `https://wa.me/${company.contact.whatsapp}?text=${encodeURIComponent(text)}`;
 const NUDGE_AFTER_MS = 40000;
@@ -73,6 +74,8 @@ export default function VirtualTours() {
           </AnimatePresence>
         </div>
       </section>
+
+      <ProjectFilms />
 
       <section className="container-x pb-28" aria-labelledby="tours-h">
         <div className="mb-8 max-w-2xl">

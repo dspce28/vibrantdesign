@@ -11,6 +11,8 @@ import ParallaxImage from "@/components/motion/ParallaxImage";
 import { FadeUp, SplitReveal } from "@/components/motion/Reveal";
 import CtaBand from "@/components/CtaBand";
 import ProjectCard from "@/components/ProjectCard";
+import FilmFacade from "@/components/FilmFacade";
+import { clipForProject } from "@/data/tours";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -38,6 +40,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const next = projects[(idx + 1) % projects.length];
   const service = services.find((s) => s.sectors.includes(p.sector) && s.slug !== "turnkey-interior-solutions");
   const [cover, ...rest] = p.images;
+  const clip = clipForProject(p.slug);
   const related = [...projects.filter((x) => x.sector === p.sector && x.slug !== p.slug), ...projects.filter((x) => x.sector !== p.sector && x.featured && x.slug !== p.slug)].slice(0, 3);
 
   return (
@@ -83,6 +86,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           )}
         </FadeUp>
       </section>
+
+      {clip && (
+        <section className="container-x pb-20" aria-labelledby="film-h">
+          <div className="mb-6 flex items-end justify-between gap-6">
+            <h2 id="film-h" className="font-display text-3xl sm:text-4xl">Watch the walkthrough</h2>
+            <Link href="/virtual-tours/" className="link-underline hidden text-sm text-bone/70 sm:block">
+              All project films
+            </Link>
+          </div>
+          <FilmFacade clip={clip} />
+        </section>
+      )}
 
       <section className="container-x grid gap-6 pb-28 sm:grid-cols-2" aria-label="Project gallery">
         {rest.map((img, i) => (
