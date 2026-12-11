@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { company } from "@/data/site";
 import seq from "@/data/scroll-office.json";
 import CtaButton from "../CtaButton";
+import ButterflyLoader from "../ButterflyLoader";
 import Hero from "./Hero";
 
 const pad = (n: number) => String(n).padStart(4, "0");
@@ -38,6 +39,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
   const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 26, mass: 0.4 });
   const [mode, setMode] = useState<"pending" | "film" | "static">("pending");
   const [loaded, setLoaded] = useState(0);
+  const [intro, setIntro] = useState<"pending" | "play" | "off">("pending");
 
   const draw = (want: number) => {
     const el = canvas.current;
@@ -66,6 +68,10 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     setMode(reduce || saver ? "static" : "film");
+    // the butterfly loader plays once per visit; coming back to the home page skips it
+    const seen = sessionStorage.getItem("vd-film");
+    sessionStorage.setItem("vd-film", "1");
+    setIntro(reduce || saver || seen ? "off" : "play");
   }, []);
 
   useEffect(() => {
@@ -118,6 +124,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
 
   return (
     <section ref={ref} className="theme-dark relative h-[900vh] bg-[#15101a]" aria-label="Walk through the Vibrant Designs studio">
+      {intro !== "off" && <ButterflyLoader play={intro === "play"} ready={loaded >= 12} onDone={() => setIntro("off")} />}
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
 

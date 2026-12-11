@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import FilmEntry from "@/components/sections/FilmEntry";
+import Hero from "@/components/sections/Hero";
 import Statement from "@/components/sections/Statement";
 import Stats from "@/components/sections/Stats";
 import SelectedWork from "@/components/sections/SelectedWork";
@@ -14,18 +14,17 @@ import FaqList from "@/components/sections/FaqList";
 import { homeFaqs } from "@/data/services";
 import { company } from "@/data/site";
 
-// Comparison copy of the home page that opens with real walkthrough footage that plays as you scroll. Not indexed.
+// The previous home page (butterfly slideshow hero), kept for comparison. Not indexed.
 export const metadata: Metadata = {
-  title: { absolute: "Vibrant Designs | Scroll through the office (preview)" },
+  title: { absolute: "Vibrant Designs | Previous home page" },
   alternates: { canonical: "/" },
   robots: { index: false, follow: false },
 };
 
-export default function OfficeFilmPreview() {
+export default function ClassicHome() {
   return (
     <>
-      <FilmEntry />
-      <div id="after-entry" />
+      <Hero />
       <Statement
         eyebrow="Vibrant Designs, in one sentence"
         text={`Vibrant Designs is an Ahmedabad interior design and turnkey firm that has planned, designed and built ${company.stats.projects}+ commercial spaces since ${company.founded} — offices, factories, hospitals, schools and stores that look exceptional and work even better.`}
