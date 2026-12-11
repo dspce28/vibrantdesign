@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export default function OfficeFilmPreview() {
   return (
     <>
-      <FilmEntry standIn="Stand-in footage · Veolia office" />
+      <FilmEntry />
       <div id="after-entry" />
       <Statement
         eyebrow="Vibrant Designs, in one sentence"

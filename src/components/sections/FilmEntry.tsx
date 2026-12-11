@@ -7,6 +7,9 @@ import CtaButton from "../CtaButton";
 import Hero from "./Hero";
 
 const pad = (n: number) => String(n).padStart(4, "0");
+const FILM_END = 0.88; // share of the scroll the footage takes; the last frame then holds
+const frameAt = (v: number) => Math.round(Math.min(Math.max(v / FILM_END, 0), 1) * (seq.count - 1));
+const side = "inset-x-5 bottom-24 sm:right-auto sm:bottom-20 sm:left-8 sm:max-w-md lg:left-12";
 
 /** A caption that is visible only between two points of the scroll. */
 function Beat({ p, from, to, className = "", children }: { p: MotionValue<number>; from: number; to: number; className?: string; children: React.ReactNode }) {
@@ -76,7 +79,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
       el.width = Math.round(el.clientWidth * dpr);
       el.height = Math.round(el.clientHeight * dpr);
       shown.current = -1;
-      draw(Math.round(progress.get() * (seq.count - 1)));
+      draw(frameAt(progress.get()));
     };
     // load in order, a few at a time, so the opening frames arrive first
     let next = 0;
@@ -89,7 +92,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
         if (!alive) return;
         frames.current[i] = img;
         setLoaded((n) => n + 1);
-        if (shown.current < 0 || i === Math.round(progress.get() * (seq.count - 1))) draw(Math.round(progress.get() * (seq.count - 1)));
+        if (shown.current < 0 || i === frameAt(progress.get())) draw(frameAt(progress.get()));
         pump();
       };
       img.onerror = pump;
@@ -105,16 +108,16 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  useMotionValueEvent(progress, "change", (v) => draw(Math.round(Math.min(Math.max(v, 0), 1) * (seq.count - 1))));
+  useMotionValueEvent(progress, "change", (v) => draw(frameAt(v)));
 
   const hint = useTransform(progress, [0, 0.04], [1, 0]);
-  const shade = useTransform(progress, [0.8, 0.95], [0, 1]);
+  const shade = useTransform(progress, [0.88, 0.97], [0, 0.85]);
   const bar = useTransform(progress, (v) => `${Math.round(v * 100)}%`);
 
   if (mode === "static") return <Hero />;
 
   return (
-    <section ref={ref} className="theme-dark relative h-[560vh] bg-[#15101a]" aria-label="Walk through the office">
+    <section ref={ref} className="theme-dark relative h-[900vh] bg-[#15101a]" aria-label="Walk through the Vibrant Designs studio">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
 
@@ -129,7 +132,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
         )}
 
         <div className="container-x pointer-events-none relative z-10 h-full">
-          <Beat p={progress} from={0} to={0.2} className="inset-x-5 bottom-24 sm:inset-x-8 sm:bottom-20 lg:inset-x-12">
+          <Beat p={progress} from={0} to={0.1} className="inset-x-5 bottom-24 sm:inset-x-8 sm:bottom-20 lg:inset-x-12">
             <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.28em] text-bone/70">Ahmedabad · Since {company.founded}</p>
             <h1 className="display text-[length:min(15vw,9svh)] md:text-[length:min(10.5vw,15svh)]">
               <span className="sr-only">Vibrant Designs — commercial interior designer and turnkey contractor in Ahmedabad. </span>
@@ -141,14 +144,25 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
             </h1>
           </Beat>
 
-          <Beat p={progress} from={0.32} to={0.74} className="inset-x-5 bottom-24 sm:right-auto sm:bottom-20 sm:left-8 sm:max-w-md lg:left-12">
-            <p className="eyebrow mb-4 !text-bone/70">Keep walking</p>
+          <Beat p={progress} from={0.2} to={0.33} className={side}>
+            <p className="eyebrow mb-4 !text-bone/70">Reception</p>
             <p className="display text-4xl sm:text-6xl">
-              Designed, built and <em className="spectrum-text">handed over</em> by one team.
+              Every project <em className="spectrum-text">starts here.</em>
+            </p>
+            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-bone/80">Past the front desk, the whole studio opens up in one view.</p>
+          </Beat>
+
+          <Beat p={progress} from={0.36} to={0.55} className={side}>
+            <p className="eyebrow mb-4 !text-bone/70">The studio floor</p>
+            <p className="display text-4xl sm:text-6xl">
+              One floor. <em className="spectrum-text">One team.</em>
+            </p>
+            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-bone/80">
+              Architects, interior designers, engineers and site managers sit within a few desks of each other, under a ceiling we planted ourselves.
             </p>
             <dl className="mt-6 flex gap-8 text-bone">
               {[
-                [`${company.stats.projects}+`, "spaces"],
+                [`${company.stats.teamSize}+`, "people"],
                 [`${company.stats.years}`, "years"],
                 [`${company.warrantyYears}-year`, "warranty"],
               ].map(([n, l]) => (
@@ -160,7 +174,21 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
             </dl>
           </Beat>
 
-          <Beat p={progress} from={0.84} to={1.2} className="inset-x-5 bottom-20 sm:inset-x-8 lg:inset-x-12">
+          <Beat p={progress} from={0.58} to={0.68} className={side}>
+            <p className="eyebrow mb-4 !text-bone/70">Conference room</p>
+            <p className="display text-4xl sm:text-6xl">
+              Drawings, samples and budgets on <em className="spectrum-text">one table.</em>
+            </p>
+          </Beat>
+
+          <Beat p={progress} from={0.71} to={0.77} className={side}>
+            <p className="eyebrow mb-4 !text-bone/70">Ideas room</p>
+            <p className="display text-4xl sm:text-6xl">
+              “Outside the box” is <em className="spectrum-text">carved into the wall.</em>
+            </p>
+          </Beat>
+
+          <Beat p={progress} from={0.9} to={1.2} className="inset-x-5 bottom-20 sm:inset-x-8 lg:inset-x-12">
             <p className="display text-[length:min(13vw,8svh)] md:text-[length:min(9vw,13svh)]">
               You have seen ours.
               <br />
