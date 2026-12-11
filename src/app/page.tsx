@@ -24,7 +24,13 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <SafeSection fallback={<Hero />}>
+      <SafeSection
+        fallback={
+          <SafeSection>
+            <Hero />
+          </SafeSection>
+        }
+      >
         <FilmEntry />
       </SafeSection>
       <div id="after-entry" />

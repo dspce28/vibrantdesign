@@ -5,6 +5,7 @@ import { company } from "@/data/site";
 import seq from "@/data/scroll-office.json";
 import CtaButton from "../CtaButton";
 import ButterflyLoader from "../ButterflyLoader";
+import SafeSection from "../SafeSection";
 import Hero from "./Hero";
 
 const pad = (n: number) => String(n).padStart(4, "0");
@@ -128,7 +129,12 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
 
   return (
     <section ref={ref} className="theme-dark relative h-[900vh] bg-[#15101a]" aria-label="Walk through the Vibrant Designs studio">
-      {intro !== "off" && <ButterflyLoader play={intro === "play"} ready={loaded >= 12} onDone={() => setIntro("off")} />}
+      {/* if the butterfly cannot run on this device, skip it and show the walk */}
+      {intro !== "off" && (
+        <SafeSection onError={() => setIntro("off")}>
+          <ButterflyLoader play={intro === "play"} ready={loaded >= 12} onDone={() => setIntro("off")} />
+        </SafeSection>
+      )}
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
 
