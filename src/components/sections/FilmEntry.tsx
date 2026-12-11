@@ -71,7 +71,11 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
     // the butterfly loader plays once per visit; coming back to the home page skips it
     const seen = sessionStorage.getItem("vd-film");
     sessionStorage.setItem("vd-film", "1");
-    setIntro(reduce || saver || seen ? "off" : "play");
+    let gl = false;
+    try {
+      gl = !!document.createElement("canvas").getContext("webgl2");
+    } catch {}
+    setIntro(reduce || saver || seen || !gl ? "off" : "play");
   }, []);
 
   useEffect(() => {
