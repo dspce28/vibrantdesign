@@ -20,7 +20,7 @@ npm run dev
 
 ## Touch-free (hand gesture) copy
 
-Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a full-screen frame and a webcam hand tracker drives it (move to point, pinch to click, pinch and drag to scroll, pinch with both hands to zoom). Every page also gets a "Use hand gestures" button. Without the variable the site is unchanged and `/gesture/` is a 404.
+Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a full-screen frame and a webcam hand tracker drives it (move to point, pinch and let go to click, pinch and hold then raise or lower the hand to scroll, pinch with both hands to zoom). Every page also gets a "Use hand gestures" button. Without the variable the site is unchanged and `/gesture/` is a 404.
 
 - Shell: `src/components/gesture/GestureShell.tsx` · gesture rules: `src/lib/gestures.ts`
 - Hand tracking is MediaPipe, served from the site itself (`public/mediapipe/`); video never leaves the browser.

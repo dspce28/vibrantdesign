@@ -3,8 +3,9 @@
  * pointer intents. No DOM in here, so it can be fed by a camera or by a test.
  *
  *   open hand, moving ............ move the pointer
- *   quick pinch (thumb + index) .. click
- *   pinch and drag ............... scroll, like dragging a touch screen
+ *   pinch and let go ............. click (the pointer holds still while pinched)
+ *   pinch, then lean up or down .. scroll, and keep scrolling while held: the
+ *                                  further from where the pinch began, the faster
  *   pinch with both hands ........ zoom: pull apart to zoom in, push together to zoom out
  */
 
@@ -17,27 +18,34 @@ export type GestureEvent =
   /** Pointer position as a fraction of the viewport. */
   | { type: "move"; x: number; y: number; pinched: boolean }
   | { type: "click"; x: number; y: number }
-  /** Hand travel since the last frame, as a fraction of the viewport. */
-  | { type: "scroll"; dx: number; dy: number }
-  /** Speed at release, viewport fractions per second. */
-  | { type: "fling"; vy: number }
+  /** Speed the content should travel at, in viewports per second. Negative y: content moves up. Holds until the next rate. */
+  | { type: "rate"; vx: number; vy: number }
   /** Multiply the current zoom by `factor`, keeping (x, y) in place. */
   | { type: "zoom"; factor: number; x: number; y: number }
   | { type: "mode"; mode: Mode };
 
-const WRIST = 0, THUMB_TIP = 4, INDEX_MCP = 5, INDEX_TIP = 8, MIDDLE_MCP = 9;
+const WRIST = 0, THUMB_TIP = 4, INDEX_MCP = 5, INDEX_TIP = 8, MIDDLE_MCP = 9, PINKY_MCP = 17;
 
-// Thumb-to-index gap as a share of palm length. Two thresholds so a pinch does not flicker.
-const PINCH_ON = 0.32;
-const PINCH_OFF = 0.5;
-// The part of the camera frame that maps onto the whole screen, so the edges
-// can be reached without the hand leaving the picture.
-const BOX = { left: 0.14, right: 0.86, top: 0.1, bottom: 0.72 };
-const DRAG_START = 0.03; // travel (viewport fraction) before a pinch becomes a drag
-const CLICK_MAX_MS = 800;
-const LOST_MS = 350;
+// Thumb-to-index gap as a share of palm size. Two thresholds so a pinch does not flicker.
+const PINCH_ON = 0.38;
+const PINCH_OFF = 0.58;
+// The part of the camera frame that maps onto the whole screen. Kept well inside
+// the picture so every corner can be reached with the hand still in view.
+const BOX = { left: 0.2, right: 0.8, top: 0.16, bottom: 0.7 };
+// How far (viewport fraction) a pinched hand must lean before it scrolls. Closing
+// the fingers always nudges the hand, so anything inside this is still a click.
+const DEAD_Y = 0.07;
+const DEAD_X = 0.1;
+const CLICK_MAX_MS = 1500;
+const LOST_MS = 400;
+const ZOOM_GAIN = 1.7; // >1: less hand travel for the same zoom
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+/** Lean beyond the dead zone → speed in viewports per second: gentle at first, fast when far. */
+const speed = (lean: number, dead: number) => {
+  const m = Math.abs(lean) - dead;
+  return m <= 0 ? 0 : Math.sign(lean) * Math.min(7, 5 * m + 28 * m * m);
+};
 
 /** One Euro filter: steady when the hand is still, quick when it moves. */
 class Smooth {
@@ -66,7 +74,8 @@ class Smooth {
 
 type Tracked = {
   raw: Pt; // unsmoothed, for matching hands between frames
-  pos: Pt; // smoothed pointer position, viewport fraction
+  pos: Pt; // smoothed pointer position, viewport fraction, kept on screen
+  free: Pt; // the same but not clamped to the screen: hands may spread past it when zooming
   sx: Smooth;
   sy: Smooth;
   pinched: boolean;
@@ -76,9 +85,8 @@ type Tracked = {
   start: Pt | null;
   startT: number;
   clickAt: Pt | null;
-  dragged: boolean;
-  last: Pt | null;
-  vy: number;
+  scrolling: boolean;
+  spent: boolean; // this pinch already did something else (zoom); ignore it until released
 };
 
 export class GestureEngine {
@@ -86,11 +94,12 @@ export class GestureEngine {
   private primary: Tracked | null = null;
   private zoomDist: number | null = null;
   private mode: Mode = "none";
+  private moving = false; // a non-zero rate is out
 
   /** @param aspect camera frame width / height, used to measure distances evenly. */
   update(input: Hand[], t: number, aspect = 4 / 3): GestureEvent[] {
     const out: GestureEvent[] = [];
-    const free = new Set(this.hands);
+    const unmatched = new Set(this.hands);
     const now: Tracked[] = [];
 
     for (const lm of input.slice(0, 2)) {
@@ -98,43 +107,44 @@ export class GestureEngine {
       const k = lm[INDEX_MCP];
       // mirror x: the user sees themselves as in a mirror
       const raw = {
-        x: clamp((1 - k.x - BOX.left) / (BOX.right - BOX.left), 0, 1),
-        y: clamp((k.y - BOX.top) / (BOX.bottom - BOX.top), 0, 1),
+        x: (1 - k.x - BOX.left) / (BOX.right - BOX.left),
+        y: (k.y - BOX.top) / (BOX.bottom - BOX.top),
       };
       let h: Tracked | null = null;
-      let best = 0.35;
-      for (const c of free) {
+      let best = 0.45;
+      for (const c of unmatched) {
         const d = Math.hypot(c.raw.x - raw.x, c.raw.y - raw.y);
         if (d < best) { best = d; h = c; }
       }
-      if (h) free.delete(h);
-      else h = { raw, pos: raw, sx: new Smooth(), sy: new Smooth(), pinched: false, seen: t, trail: [], start: null, startT: 0, clickAt: null, dragged: false, last: null, vy: 0 };
+      if (h) unmatched.delete(h);
+      else h = { raw, pos: raw, free: raw, sx: new Smooth(), sy: new Smooth(), pinched: false, seen: t, trail: [], start: null, startT: 0, clickAt: null, scrolling: false, spent: false };
       h.raw = raw;
-      h.pos = { x: h.sx.next(raw.x, t), y: h.sy.next(raw.y, t) };
+      h.free = { x: h.sx.next(raw.x, t), y: h.sy.next(raw.y, t) };
+      h.pos = { x: clamp(h.free.x, 0, 1), y: clamp(h.free.y, 0, 1) };
       h.seen = t;
       h.trail.push({ t, p: h.pos });
-      while (h.trail.length > 1 && t - h.trail[0].t > 400) h.trail.shift();
+      while (h.trail.length > 1 && t - h.trail[0].t > 500) h.trail.shift();
 
+      // palm size from two spans, so it holds up when the hand tilts toward the camera
       const d2 = (a: Pt, b: Pt) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
-      const palm = d2(lm[WRIST], lm[MIDDLE_MCP]) || 1e-6;
+      const palm = Math.max(d2(lm[WRIST], lm[MIDDLE_MCP]), d2(lm[INDEX_MCP], lm[PINKY_MCP]) * 1.25) || 1e-6;
       const gap = d2(lm[THUMB_TIP], lm[INDEX_TIP]) / palm;
       const was = h.pinched;
       h.pinched = was ? gap < PINCH_OFF : gap < PINCH_ON;
       if (h.pinched && !was) {
         h.start = h.pos;
         h.startT = t;
-        h.last = h.pos;
-        h.dragged = false;
-        h.vy = 0;
+        h.scrolling = false;
+        h.spent = false;
         // closing the fingers nudges the hand; click where the pointer rested just before
-        const before = h.trail.find((s) => t - s.t <= 160) ?? h.trail[0];
+        const before = h.trail.find((s) => t - s.t <= 220) ?? h.trail[0];
         h.clickAt = before.p;
       }
       now.push(h);
     }
 
     // hands that dropped out for a moment keep their state; long gone ones are released
-    for (const h of free) {
+    for (const h of unmatched) {
       if (t - h.seen < LOST_MS) now.push(h);
       else if (h === this.primary) this.primary = null;
     }
@@ -145,63 +155,68 @@ export class GestureEngine {
     // ── zoom: both hands pinched ─────────────────────────────────────────────
     if (pinched.length === 2) {
       const [a, b] = pinched;
-      const d = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y);
+      const d = Math.hypot(a.free.x - b.free.x, a.free.y - b.free.y);
       if (this.zoomDist !== null && d > 0.05 && this.zoomDist > 0.05) {
-        const factor = clamp(d / this.zoomDist, 0.8, 1.25);
-        if (Math.abs(factor - 1) > 0.004) {
+        const factor = clamp(Math.pow(d / this.zoomDist, ZOOM_GAIN), 0.75, 1.35);
+        if (Math.abs(factor - 1) > 0.006) {
           out.push({ type: "zoom", factor, x: (a.pos.x + b.pos.x) / 2, y: (a.pos.y + b.pos.y) / 2 });
           this.zoomDist = d;
         }
       } else this.zoomDist = d;
-      a.dragged = b.dragged = true; // letting go after a zoom is not a click
-      a.last = b.last = null;
-      a.vy = b.vy = 0;
+      a.spent = b.spent = true; // letting go after a zoom is neither a click nor a scroll
+      a.scrolling = b.scrolling = false;
+      this.rate(0, 0, out);
       this.setMode("zoom", out);
+      return out;
+    }
+    // one hand flickered out or let go a moment early: wait, do not start scrolling with the other
+    if (this.mode === "zoom" && now.some((h) => h.pinched && h.spent)) {
+      this.zoomDist = null;
       return out;
     }
     this.zoomDist = null;
 
     // ── pointer hand: stay with the same one unless it left or the other pinches ──
     if (!this.primary || !live.includes(this.primary)) {
-      if (this.primary && this.hands.includes(this.primary)) {
-        // briefly out of sight: hold everything
-        return out;
-      }
+      if (this.primary && this.hands.includes(this.primary)) return out; // briefly out of sight: hold everything
       this.primary = pinched[0] ?? live[0] ?? null;
     } else if (!this.primary.pinched && pinched[0]) this.primary = pinched[0];
     const h = this.primary;
     if (!h) {
+      this.rate(0, 0, out);
       this.setMode("none", out);
       return out;
     }
 
-    out.push({ type: "move", x: h.pos.x, y: h.pos.y, pinched: h.pinched });
-
-    if (h.pinched) {
-      if (!h.dragged && h.start && Math.hypot(h.pos.x - h.start.x, h.pos.y - h.start.y) > DRAG_START) {
-        h.dragged = true;
-        h.last = h.pos;
+    if (h.pinched && h.start) {
+      // the pointer holds still while pinched, so the click lands where it was aimed
+      const at = h.clickAt ?? h.start;
+      out.push({ type: "move", x: at.x, y: at.y, pinched: true });
+      if (!h.spent) {
+        const lx = h.pos.x - h.start.x, ly = h.pos.y - h.start.y;
+        const vx = speed(lx, DEAD_X), vy = speed(ly, DEAD_Y);
+        if (vx || vy) h.scrolling = true;
+        if (h.scrolling) this.rate(vx, vy, out);
       }
-      if (h.dragged) {
-        if (h.last) {
-          const dx = h.pos.x - h.last.x, dy = h.pos.y - h.last.y;
-          if (dx || dy) out.push({ type: "scroll", dx, dy });
-          const prev = h.trail[h.trail.length - 2];
-          if (prev && t > prev.t) h.vy += (((h.pos.y - prev.p.y) / (t - prev.t)) * 1000 - h.vy) * 0.5;
-        }
-        h.last = h.pos;
-      }
-      this.setMode(h.dragged ? "scroll" : "pinch", out);
+      this.setMode(h.scrolling ? "scroll" : "pinch", out);
     } else {
       if (h.start) {
         // just released
-        if (!h.dragged && t - h.startT < CLICK_MAX_MS && h.clickAt) out.push({ type: "click", x: h.clickAt.x, y: h.clickAt.y });
-        else if (h.dragged && h.last && Math.abs(h.vy) > 0.4) out.push({ type: "fling", vy: h.vy });
-        h.start = h.last = h.clickAt = null;
+        if (!h.scrolling && !h.spent && t - h.startT < CLICK_MAX_MS && h.clickAt) out.push({ type: "click", x: h.clickAt.x, y: h.clickAt.y });
+        h.start = h.clickAt = null;
+        h.scrolling = h.spent = false;
       }
+      this.rate(0, 0, out);
+      out.push({ type: "move", x: h.pos.x, y: h.pos.y, pinched: false });
       this.setMode("point", out);
     }
     return out;
+  }
+
+  private rate(vx: number, vy: number, out: GestureEvent[]) {
+    if (!vx && !vy && !this.moving) return;
+    this.moving = !!(vx || vy);
+    out.push({ type: "rate", vx, vy });
   }
 
   private setMode(m: Mode, out: GestureEvent[]) {

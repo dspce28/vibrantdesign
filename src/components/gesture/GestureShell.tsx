@@ -17,14 +17,13 @@ type Inner = Window & typeof globalThis & { __lenis?: Lenis | null };
 type Api = { start: () => void; stop: () => void; resetZoom: () => void; home: () => void };
 
 const REMEMBER = "vd-gestures";
-const SCROLL_GAIN = 1.7; // page travel per hand travel
 const MAX_ZOOM = 4;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const labels: Record<Mode, string> = {
   none: "Show your hand to the camera",
   point: "Pointing",
-  pinch: "Pinch",
+  pinch: "Pinched: let go to click, lean to scroll",
   scroll: "Scrolling",
   zoom: "Zooming",
 };
@@ -61,6 +60,8 @@ export default function GestureShell() {
     const engine = new GestureEngine();
     const view = { z: 1, tx: 0, ty: 0 };
     let pending = 0; // scroll still to be applied, px
+    const want = { vx: 0, vy: 0 }; // scroll speed asked for by the hand, viewports per second
+    const going = { vx: 0, vy: 0 }; // speed right now, eased toward `want`
     let alive = true;
     let running = false;
     let stream: MediaStream | null = null;
@@ -151,8 +152,7 @@ export default function GestureShell() {
     const handle = (events: GestureEvent[]) => {
       for (const e of events) {
         if (e.type === "move") point(e.x * innerWidth, e.y * innerHeight, e.pinched);
-        else if (e.type === "scroll") drag(e.dx * innerWidth * SCROLL_GAIN, e.dy * innerHeight * SCROLL_GAIN);
-        else if (e.type === "fling") pending -= e.vy * innerHeight * 0.3;
+        else if (e.type === "rate") { want.vx = e.vx; want.vy = e.vy; }
         else if (e.type === "zoom") zoomBy(e.factor, e.x * innerWidth, e.y * innerHeight);
         else if (e.type === "click") click(e.x * innerWidth, e.y * innerHeight);
         else if (e.type === "mode") {
@@ -164,9 +164,16 @@ export default function GestureShell() {
 
     // ease the scroll out over a few frames; the camera only reports ~30 times a second
     let scrollRaf = 0;
-    const glide = () => {
+    let lastTick = performance.now();
+    const glide = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      const k = Math.min(1, dt * 9);
+      going.vx += (want.vx - going.vx) * k;
+      going.vy += (want.vy - going.vy) * k;
+      if (Math.abs(going.vx) > 0.005 || Math.abs(going.vy) > 0.005) drag(going.vx * innerWidth * dt, going.vy * innerHeight * dt);
       if (Math.abs(pending) > 0.5) {
-        const step = pending * 0.25;
+        const step = pending * 0.35;
         pending -= step;
         const w = inner();
         const l = w?.__lenis;
@@ -373,8 +380,8 @@ export default function GestureShell() {
             {status === "error" ? <p role="alert" className="mb-3 text-[12px] leading-snug text-[#ffb4a8]">{error}</p> : null}
             <ul className="space-y-1.5 text-[12px] leading-snug text-white/80">
               <li><b className="font-semibold text-white">Move</b> your hand to point</li>
-              <li><b className="font-semibold text-white">Pinch</b> thumb and finger to click</li>
-              <li><b className="font-semibold text-white">Pinch and drag</b> to scroll</li>
+              <li><b className="font-semibold text-white">Pinch</b> thumb and finger, let go, to click</li>
+              <li><b className="font-semibold text-white">Pinch and hold</b>, raise or lower your hand a little to scroll. Further is faster</li>
               <li><b className="font-semibold text-white">Pinch both hands</b>, pull apart to zoom</li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-1.5">
