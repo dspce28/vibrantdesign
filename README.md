@@ -20,9 +20,16 @@ npm run dev
 
 ## Touch-free (hand gesture) copy
 
-Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a full-screen frame and a webcam hand tracker drives it (move to point, pinch and let go to click, pinch and hold then raise or lower the hand to scroll, pinch with both hands to zoom). Every page also gets a "Use hand gestures" button. Without the variable the site is unchanged and `/gesture/` is a 404.
+Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a full-screen frame and a webcam hand tracker drives it. Every page also gets a "Use hand gestures" button. Without the variable the site is unchanged and `/gesture/` is a 404.
 
-- Shell: `src/components/gesture/GestureShell.tsx` · gesture rules: `src/lib/gestures.ts`
+| Gesture | Action |
+| --- | --- |
+| Move your hand | Move the cursor ring (relative, like a touchpad) |
+| Index finger out, other fingers curled; tilt up / down and hold | Scroll up / down |
+| Double-tap thumb to index fingertip | Click (single taps are ignored on purpose) |
+| Pinch and hold ~0.6s, open to a "C" and pause, then spread / close | Zoom 100%–400% (open your palm, or stop moving, to keep it) |
+
+- Hand reading: `src/gesture/`, the engine from the `gesture-website` project (tracking in a Web Worker, detectors tuned on recordings of real hands). Shell that applies it to the framed site: `src/components/gesture/GestureShell.tsx`.
 - Hand tracking is MediaPipe, served from the site itself (`public/mediapipe/`); video never leaves the browser.
 - Embedded YouTube films and 360° tours are other sites' frames, so gestures cannot click inside them.
 
