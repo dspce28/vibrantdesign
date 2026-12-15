@@ -12,6 +12,7 @@ import ButterflyCursor from "@/components/ButterflyCursor";
 import LeadCard from "@/components/LeadCard";
 import FloatingCta from "@/components/FloatingCta";
 import Preloader from "@/components/Preloader";
+import GestureEntry from "@/components/gesture/GestureEntry";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["opsz", "SOFT"], style: ["normal", "italic"], display: "swap" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Footer />
         <FloatingCta />
         <LeadCard />
+        {process.env.NEXT_PUBLIC_GESTURES === "1" ? <GestureEntry /> : null}
       </body>
     </html>
   );
