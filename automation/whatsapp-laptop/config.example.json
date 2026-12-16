@@ -1,0 +1,8 @@
+{
+  "webAppUrl": "https://script.google.com/macros/s/XXXXXXXX/exec",
+  "token": "CHANGE_ME_TO_A_LONG_RANDOM_STRING",
+  "defaultCountryCode": "91",
+  "pollSeconds": 30,
+  "delayBetweenMessagesSeconds": 5,
+  "messageTemplate": "Hi {name}, thank you for your enquiry with Vibrant Design. We will get back to you shortly."
+}
