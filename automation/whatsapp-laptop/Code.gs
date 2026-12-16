@@ -1,46 +1,111 @@
 /**
  * Google Sheet side of the laptop WhatsApp sender.
- * Paste into Extensions > Apps Script, set TOKEN, then
- * Deploy > New deployment > Web app (Execute as: Me, Access: Anyone).
  *
- * Sheet header row must contain: Name, Phone, Flag  (Message is optional).
+ * A row is messaged when its Status is "No Response" and its
+ * "WhatsApp Status" cell is empty. The result (Sent / Failed) is written to
+ * "WhatsApp Status", so the Status column itself is never changed.
+ *
+ * Install: Extensions > Apps Script, paste this file, set TOKEN and
+ * SHEET_NAME, run setup() once, then Deploy > New deployment > Web app
+ * (Execute as: Me, Who has access: Anyone).
  */
 const TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_STRING';
 const SHEET_NAME = 'Sheet1';
-const FLAG_VALUE = 'Send';
+const HEADER_ROW = 1;
+
+const NAME_COLUMN = 'Name';
+const PHONE_COLUMN = 'Contact Number';
+const STATUS_COLUMN = 'Status';
+const STATUS_VALUE = 'No Response';
+const RESULT_COLUMN = 'WhatsApp Status';
+
+/**
+ * Run once from the Apps Script editor before deploying.
+ * Adds the "WhatsApp Status" column and marks every row that is ALREADY
+ * "No Response" as Skipped, so old leads are not all messaged at once.
+ * To message one of them anyway, clear its WhatsApp Status cell.
+ */
+function setup() {
+  const sheet = getSheet_();
+  let t = readTable_(sheet);
+  if (!(key_(RESULT_COLUMN) in t.col)) {
+    sheet.getRange(HEADER_ROW, t.values[0].length + 1).setValue(RESULT_COLUMN);
+    t = readTable_(sheet);
+  }
+  let skipped = 0;
+  for (let r = 1; r < t.values.length; r++) {
+    if (isPending_(t, r)) {
+      sheet.getRange(HEADER_ROW + r, t.col[key_(RESULT_COLUMN)] + 1).setValue('Skipped');
+      skipped++;
+    }
+  }
+  Logger.log('Setup done. Existing "' + STATUS_VALUE + '" rows marked Skipped: ' + skipped);
+}
 
 function doGet(e) {
   const p = e.parameter;
-  if (p.token !== TOKEN) return json({ error: 'bad token' });
+  if (p.token !== TOKEN) return json_({ error: 'bad token' });
 
-  const sheet = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
-  const values = sheet.getDataRange().getDisplayValues();
-  const col = {};
-  values[0].forEach((h, i) => (col[h.trim().toLowerCase()] = i));
-  for (const h of ['name', 'phone', 'flag']) {
-    if (!(h in col)) return json({ error: 'missing column: ' + h });
+  const sheet = getSheet_();
+  if (!sheet) return json_({ error: 'sheet tab not found: ' + SHEET_NAME });
+  const t = readTable_(sheet);
+  for (const h of [NAME_COLUMN, PHONE_COLUMN, STATUS_COLUMN]) {
+    if (!(key_(h) in t.col)) return json_({ error: 'missing column: ' + h });
+  }
+  if (!(key_(RESULT_COLUMN) in t.col)) {
+    return json_({ error: 'column "' + RESULT_COLUMN + '" not found - run setup() in Apps Script first' });
   }
 
   if (p.action === 'mark') {
     const row = Number(p.row);
-    if (!(row >= 2 && row <= values.length)) return json({ error: 'bad row' });
-    sheet.getRange(row, col.flag + 1).setValue(p.status === 'Sent' ? 'Sent' : 'Failed');
-    return json({ ok: true });
+    const r = row - HEADER_ROW;
+    if (!(r >= 1 && r < t.values.length)) return json_({ error: 'bad row' });
+    sheet.getRange(row, t.col[key_(RESULT_COLUMN)] + 1).setValue(p.status === 'Sent' ? 'Sent' : 'Failed');
+    return json_({ ok: true });
   }
 
   const rows = [];
-  for (let r = 1; r < values.length; r++) {
-    if (values[r][col.flag].trim().toLowerCase() !== FLAG_VALUE.toLowerCase()) continue;
+  for (let r = 1; r < t.values.length; r++) {
+    if (!isPending_(t, r)) continue;
     rows.push({
-      row: r + 1,
-      name: values[r][col.name],
-      phone: values[r][col.phone],
-      message: 'message' in col ? values[r][col.message] : '',
+      row: HEADER_ROW + r,
+      name: t.values[r][t.col[key_(NAME_COLUMN)]],
+      phone: t.values[r][t.col[key_(PHONE_COLUMN)]],
+      message: '',
     });
   }
-  return json({ rows });
+  return json_({ rows: rows });
 }
 
-function json(obj) {
+function isPending_(t, r) {
+  return (
+    key_(t.values[r][t.col[key_(STATUS_COLUMN)]]) === key_(STATUS_VALUE) &&
+    String(t.values[r][t.col[key_(RESULT_COLUMN)]] || '').trim() === ''
+  );
+}
+
+function getSheet_() {
+  return SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+}
+
+// values[0] is the header row; col maps normalised header -> column index.
+function readTable_(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  const values = sheet.getRange(HEADER_ROW, 1, Math.max(lastRow - HEADER_ROW + 1, 1), lastCol).getDisplayValues();
+  const col = {};
+  values[0].forEach(function (h, i) {
+    const k = key_(h);
+    if (k && !(k in col)) col[k] = i;
+  });
+  return { values: values, col: col };
+}
+
+// Case-insensitive, and treats line breaks / repeated spaces in headers as one space.
+function key_(s) {
+  return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
