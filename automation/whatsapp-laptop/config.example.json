@@ -4,5 +4,5 @@
   "defaultCountryCode": "91",
   "pollSeconds": 30,
   "delayBetweenMessagesSeconds": 5,
-  "messageTemplate": "Hi {name}, thank you for your enquiry with Vibrant Design. We will get back to you shortly."
+  "messageTemplate": "Hello {name}, I am Shreya from Vibrant Design. We tried to connect with you regarding your inquiry for interior design of your space. Let me know a good time to call back."
 }

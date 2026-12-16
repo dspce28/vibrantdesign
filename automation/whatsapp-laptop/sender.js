@@ -15,7 +15,8 @@ const config = {
   defaultCountryCode: '91',
   pollSeconds: 30,
   delayBetweenMessagesSeconds: 5,
-  messageTemplate: 'Hi {name}, thank you for your enquiry.',
+  messageTemplate:
+    "Hello {name}, I am Shreya from Vibrant Design. We tried to connect with you regarding your inquiry for interior design of your space. Let me know a good time to call back.",
   ...JSON.parse(fs.readFileSync(configPath, 'utf8')),
 };
 
