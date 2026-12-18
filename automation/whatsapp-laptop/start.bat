@@ -1,5 +1,10 @@
 @echo off
 cd /d "%~dp0"
-if not exist node_modules call npm install
+echo Installing / checking packages...
+call npm install
+if errorlevel 1 echo. & echo INSTALL FAILED - send a screenshot of this window.
+echo Starting WhatsApp sender...
 node sender.js
-pause
+echo.
+echo The sender stopped. Send a screenshot of this window if you did not expect that.
+cmd /k
