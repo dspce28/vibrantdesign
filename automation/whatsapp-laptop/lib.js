@@ -47,6 +47,9 @@ async function processOnce({ config, send, done, log = console.log, sleep }) {
       done.add(row.row);
       log(`Row ${row.row}: sent to ${phone}`);
     } catch (err) {
+      // A browser hiccup is not the lead's fault: leave the row untouched so it
+      // is retried, and let the caller restart WhatsApp.
+      if (err.transient) throw err;
       status = 'Failed';
       log(`Row ${row.row}: FAILED (${err.message})`);
     }

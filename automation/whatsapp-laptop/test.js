@@ -40,6 +40,14 @@ server.listen(0, async () => {
   assert.strictEqual(sent.length, 2, 'row 2 must not be sent twice');
   assert.strictEqual(flags[2], 'Sent');
 
+  // A browser hiccup must not mark the row Failed; it is retried after restart.
+  flags[6] = 'Send'; data[6] = { name: 'Later', phone: '9000000001', message: '' };
+  const flaky = async () => { throw Object.assign(new Error('detached Frame'), { transient: true }); };
+  await assert.rejects(processOnce({ config, send: flaky, done, log }), /detached Frame/);
+  assert.strictEqual(flags[6], 'Send');
+  await processOnce({ config, send, done, log });
+  assert.strictEqual(flags[6], 'Sent');
+
   await assert.rejects(processOnce({ config: { ...config, token: 'x' }, send, done, log }), /bad token/);
   assert.strictEqual(normalizePhone('09574155499', '91'), '919574155499');
   assert.strictEqual(buildMessage({ name: 'A', message: ' ' }, 'Hi {Name}'), 'Hi A');

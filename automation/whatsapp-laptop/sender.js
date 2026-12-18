@@ -59,21 +59,42 @@ client.on('authenticated', () => console.log('WhatsApp linked.'));
 client.on('auth_failure', (m) => console.error('WhatsApp login failed:', m));
 client.on('disconnected', (reason) => {
   console.error('WhatsApp disconnected:', reason);
-  process.exit(1);
+  // Logged out from the phone: stop. Anything else: start.bat restarts us.
+  process.exit(String(reason).toUpperCase().includes('LOGOUT') ? 1 : RESTART);
 });
 
+// Exit code that tells start.bat to start the sender again.
+const RESTART = 2;
+
+// Errors that mean the WhatsApp Web page reloaded or the browser went away,
+// not that the number is bad.
+const BROWSER_ERROR = /detached frame|execution context|target closed|session closed|protocol error|navigation|page crashed|browser has disconnected/i;
+
 async function send(phone, text) {
-  const id = await client.getNumberId(phone);
-  if (!id) throw new Error('number is not on WhatsApp');
-  await client.sendMessage(id._serialized, text);
+  try {
+    const id = await client.getNumberId(phone);
+    if (!id) throw new Error('number is not on WhatsApp');
+    await client.sendMessage(id._serialized, text);
+  } catch (err) {
+    if (BROWSER_ERROR.test(err.message)) err.transient = true;
+    throw err;
+  }
 }
 
+let started = false;
 client.on('ready', async () => {
+  if (started) return; // "ready" fires again when WhatsApp Web reloads itself
+  started = true;
   console.log(`Ready. Checking the sheet every ${config.pollSeconds}s. Leave this window open.`);
   for (;;) {
     try {
       await processOnce({ config, send, done, sleep });
     } catch (err) {
+      if (err.transient) {
+        console.error(`WhatsApp window needs a restart (${err.message}). Restarting...`);
+        await client.destroy().catch(() => {});
+        process.exit(RESTART);
+      }
       console.error(err.message);
     }
     await sleep(config.pollSeconds * 1000);
