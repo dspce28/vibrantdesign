@@ -10,7 +10,8 @@ column itself is never changed.
 1. **Sheet** — uses the existing `Name`, `Contact Number` and `Status` columns.
 2. **Apps Script** — in the sheet: Extensions > Apps Script, paste `Code.gs`,
    set `TOKEN` (any long random string) and `SHEET_NAME` (the tab name).
-   Run `setup` once from the editor: it adds the `WhatsApp Status` column and
+   Run `setup` once from the editor: on an empty tab it writes the header row;
+   it adds the `WhatsApp Status` column and
    marks leads that are *already* `No Response` as `Skipped`, so old leads are
    not all messaged at once. Then Deploy > New deployment > Web app,
    *Execute as: Me*, *Who has access: Anyone*. Copy the web app URL.

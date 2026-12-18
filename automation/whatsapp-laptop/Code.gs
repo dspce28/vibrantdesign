@@ -6,7 +6,7 @@
  * "WhatsApp Status", so the Status column itself is never changed.
  *
  * Install: Extensions > Apps Script, paste this file, set TOKEN and
- * SHEET_NAME, run setup() once, then Deploy > New deployment > Web app
+ * SHEET_NAME, run setup() once (it also writes the header row on an empty tab), then Deploy > New deployment > Web app
  * (Execute as: Me, Who has access: Anyone).
  */
 const TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_STRING';
@@ -19,17 +19,38 @@ const STATUS_COLUMN = 'Status';
 const STATUS_VALUE = 'No Response';
 const RESULT_COLUMN = 'WhatsApp Status';
 
+// Written to row 1 by setup() when the tab is still empty.
+const HEADERS = [
+  'Timestamp', 'Name', 'Contact Number', 'Email ID', 'Property Type', 'Company Name',
+  'Site Detail', 'Carpet Area', 'Location', 'Address', 'Budget', 'Lead From', 'Comment',
+  'Type of Lead', '80/20', 'Planned Date', 'Actual', 'Delay', 'Client Remark', 'Status',
+  'Reject Reason', 'Next Submission Task', 'Inquiry Code',
+];
+
 /**
  * Run once from the Apps Script editor before deploying.
- * Adds the "WhatsApp Status" column and marks every row that is ALREADY
- * "No Response" as Skipped, so old leads are not all messaged at once.
- * To message one of them anyway, clear its WhatsApp Status cell.
+ * - On an empty tab: writes the header row.
+ * - Adds the "WhatsApp Status" column if it is missing.
+ * - Marks every row that is ALREADY "No Response" as Skipped, so old leads
+ *   are not all messaged at once. To message one anyway, clear its
+ *   WhatsApp Status cell.
  */
 function setup() {
   const sheet = getSheet_();
+  if (!sheet) throw new Error('Sheet tab not found: ' + SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    const head = sheet.getRange(HEADER_ROW, 1, 1, HEADERS.length);
+    head.setNumberFormat('@'); // keeps "80/20" as text, not a date
+    head.setValues([HEADERS]);
+    head.setFontWeight('bold');
+    sheet.setFrozenRows(HEADER_ROW);
+    // Phone numbers stay exactly as typed (leading zeros, +91, etc.).
+    const phoneCol = HEADERS.indexOf(PHONE_COLUMN) + 1;
+    sheet.getRange(HEADER_ROW + 1, phoneCol, sheet.getMaxRows() - HEADER_ROW, 1).setNumberFormat('@');
+  }
   let t = readTable_(sheet);
   if (!(key_(RESULT_COLUMN) in t.col)) {
-    sheet.getRange(HEADER_ROW, t.values[0].length + 1).setValue(RESULT_COLUMN);
+    sheet.getRange(HEADER_ROW, t.values[0].length + 1).setValue(RESULT_COLUMN).setFontWeight('bold');
     t = readTable_(sheet);
   }
   let skipped = 0;
