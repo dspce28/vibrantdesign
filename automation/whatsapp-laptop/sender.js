@@ -23,9 +23,32 @@ const config = {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = new Set();
 
+// Use the Chrome or Edge already installed on the laptop, so nothing has to be
+// downloaded. Set "browserPath" in config.json to force a specific browser.
+function findBrowser() {
+  if (config.browserPath) return config.browserPath;
+  const env = process.env;
+  const roots = [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean);
+  const apps = ['Google\\Chrome\\Application\\chrome.exe', 'Microsoft\\Edge\\Application\\msedge.exe'];
+  for (const app of apps) {
+    for (const root of roots) {
+      const p = path.join(root, app);
+      if (fs.existsSync(p)) return p;
+    }
+  }
+  return undefined; // fall back to the browser puppeteer downloads
+}
+
+const browserPath = findBrowser();
+if (browserPath && !fs.existsSync(browserPath)) {
+  console.error('Browser not found at: ' + browserPath);
+  process.exit(1);
+}
+console.log('Browser: ' + (browserPath || 'bundled Chrome'));
+
 const client = new Client({
   authStrategy: new LocalAuth({ dataPath: path.join(__dirname, '.wwebjs_auth') }),
-  puppeteer: { headless: false },
+  puppeteer: { headless: false, executablePath: browserPath },
 });
 
 client.on('qr', (qr) => {

@@ -23,6 +23,7 @@ column itself is never changed.
 
 ## Notes
 
+- Uses the Chrome or Edge already installed on the laptop.
 - Only works while the laptop is on and the window is open.
 - Rows are checked every `pollSeconds` (default 30).
 - To message a skipped or failed lead, clear its `WhatsApp Status` cell.
