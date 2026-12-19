@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Helper scripts for the gesture model, not part of the site:
+    "tools/**",
   ]),
 ]);
 

@@ -1,0 +1,8 @@
+pointer on a 1440x900 screen, recall on, holds on 
+  tap lands this far from where it was aimed   n= 163  median   63 px   75%  224   90%  423
+    (pointer at that moment, before recall)    n= 163  median   86 px   75%  218   90%  423
+    taps from a resting hand                   n=  15  median   11 px   75%   46   90%   57
+    taps from a moving hand                    n= 148  median   74 px   75%  254   90%  467
+  pointer is this far off 1 s after a flick    n=  96  median  148 px   75%  339   90%  534
+  wobble while the hand rests (rms)            n= 156  median    4 px   75%    8   90%   11
+  pointer held 8.2% of the time while simply pointing, 14.1% overall; it passes on 92% of the hand's travel; stalls: 796 (13.0/min of pointing), median 267 ms, 90% 800 ms

@@ -1,0 +1,9 @@
+series of 4 repeats, tracker at 15 fps
+  zoom-in pause<=0        93% of repeats fire (50/57 series complete)  opposite 32  extra 6  other gestures 0
+  zoom-in pause<=8        92% of repeats fire (49/57 series complete)  opposite 30  extra 6  other gestures 0
+  zoom-out pause<=0       79% of repeats fire (36/49 series complete)  opposite 9  extra 15  other gestures 1
+  zoom-out pause<=8       80% of repeats fire (37/49 series complete)  opposite 8  extra 13  other gestures 0
+  flick-down pause<=0     87% of repeats fire (38/47 series complete)  opposite 0  extra 14  other gestures 1
+  flick-down pause<=8     86% of repeats fire (38/47 series complete)  opposite 1  extra 17  other gestures 1
+  flick-up pause<=0       94% of repeats fire (47/52 series complete)  opposite 0  extra 4  other gestures 0
+  flick-up pause<=8       94% of repeats fire (47/52 series complete)  opposite 0  extra 4  other gestures 0

@@ -1,0 +1,6 @@
+work/
+eval/out/
+eval/node_modules/
+eval/package-lock.json
+browser-test/shots/
+__pycache__/

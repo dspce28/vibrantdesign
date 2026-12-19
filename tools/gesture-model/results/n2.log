@@ -1,0 +1,43 @@
+train 148 val 24 test 52 videos
+epoch 10 loss 0.2490 (159s)
+  val frame acc 0.950 | flick up: 100%/0.5 flick down: 96%/0.2 click: 85%/1.8 zoom in: 85%/0.2 zoom out: 90%/0.1
+epoch 20 loss 0.1944 (317s)
+  val frame acc 0.963 | flick up: 100%/0.1 flick down: 92%/0.0 click: 88%/0.7 zoom in: 85%/0.1 zoom out: 90%/0.1
+epoch 30 loss 0.1688 (486s)
+  val frame acc 0.967 | flick up: 100%/0.1 flick down: 96%/0.1 click: 89%/0.1 zoom in: 88%/0.0 zoom out: 90%/0.1
+epoch 40 loss 0.1480 (654s)
+  val frame acc 0.969 | flick up: 100%/0.1 flick down: 100%/0.1 click: 97%/0.5 zoom in: 88%/0.1 zoom out: 90%/0.1
+epoch 50 loss 0.1357 (822s)
+  val frame acc 0.974 | flick up: 100%/0.0 flick down: 100%/0.1 click: 96%/0.3 zoom in: 91%/0.1 zoom out: 90%/0.1
+epoch 60 loss 0.1299 (984s)
+  val frame acc 0.975 | flick up: 100%/0.1 flick down: 96%/0.1 click: 98%/0.4 zoom in: 91%/0.0 zoom out: 90%/0.1
+epoch 70 loss 0.1250 (1146s)
+  val frame acc 0.976 | flick up: 100%/0.1 flick down: 100%/0.1 click: 97%/0.3 zoom in: 94%/0.1 zoom out: 90%/0.1
+epoch 80 loss 0.1185 (1299s)
+  val frame acc 0.977 | flick up: 100%/0.1 flick down: 100%/0.0 click: 98%/0.3 zoom in: 94%/0.1 zoom out: 90%/0.1
+== test
+ threshold 0.4
+  flick up   recall 100.0% (52/52)  false   20 =  0.17/min  extra   2  median delay   11 f | false by class: NOG:6 OP2:4 2C2:4 TDN:3 ZIN:2 GRB:1
+  flick down recall 100.0% (52/52)  false    5 =  0.04/min  extra   4  median delay   13 f | false by class: P2F:2 NOG:2 ZOT:1
+  click      recall  87.1% (183/210)  false   57 =  0.48/min  extra  49  median delay    9 f | false by class: P1F:30 P2F:25 TDN:1 NOG:1
+  zoom in    recall  95.0% (57/60)  false   35 =  0.30/min  extra   2  median delay   15 f | false by class: ZOT:16 P2F:4 NOG:4 OP2:3 C2F:3 GRB:2
+  zoom out   recall  79.6% (43/54)  false   23 =  0.19/min  extra   0  median delay   21 f | false by class: NOG:12 ZIN:4 P2F:3 C2F:2 GRB:1 2C2:1
+  series of 4, pauses up to 0 f: flick up: 93% fire, 2% opposite, 7% extra | flick down: 88% fire, 3% opposite, 10% extra | zoom in: 95% fire, 21% opposite, 5% extra | zoom out: 78% fire, 15% opposite, 9% extra
+  series of 4, pauses up to 8 f: flick up: 94% fire, 2% opposite, 7% extra | flick down: 88% fire, 3% opposite, 10% extra | zoom in: 95% fire, 21% opposite, 6% extra | zoom out: 78% fire, 11% opposite, 8% extra
+ threshold 0.5
+  flick up   recall 100.0% (52/52)  false   12 =  0.10/min  extra   2  median delay   11 f | false by class: NOG:4 2C2:3 OP2:2 ZIN:1 TDN:1 GRB:1
+  flick down recall 100.0% (52/52)  false    3 =  0.03/min  extra   2  median delay   13 f | false by class: P2F:2 NOG:1
+  click      recall  86.2% (181/210)  false   38 =  0.32/min  extra  29  median delay   10 f | false by class: P1F:21 P2F:16 TDN:1
+  zoom in    recall  93.3% (56/60)  false   28 =  0.24/min  extra   0  median delay   14 f | false by class: ZOT:14 NOG:4 C2F:3 P2F:2 OP2:2 GRB:2
+  zoom out   recall  77.8% (42/54)  false   18 =  0.15/min  extra   0  median delay   21 f | false by class: NOG:10 ZIN:2 P2F:2 C2F:2 GRB:1 2C2:1
+  series of 4, pauses up to 0 f: flick up: 93% fire, 1% opposite, 5% extra | flick down: 88% fire, 2% opposite, 9% extra | zoom in: 94% fire, 14% opposite, 4% extra | zoom out: 78% fire, 12% opposite, 8% extra
+  series of 4, pauses up to 8 f: flick up: 94% fire, 1% opposite, 5% extra | flick down: 88% fire, 2% opposite, 9% extra | zoom in: 94% fire, 14% opposite, 5% extra | zoom out: 79% fire, 8% opposite, 7% extra
+ threshold 0.6
+  flick up   recall 100.0% (52/52)  false   10 =  0.08/min  extra   1  median delay   11 f | false by class: NOG:3 2C2:3 OP2:2 ZIN:1 TDN:1
+  flick down recall 100.0% (52/52)  false    1 =  0.01/min  extra   1  median delay   14 f | false by class: P2F:1
+  click      recall  83.3% (175/210)  false   25 =  0.21/min  extra  17  median delay   10 f | false by class: P2F:13 P1F:11 TDN:1
+  zoom in    recall  93.3% (56/60)  false   23 =  0.19/min  extra   0  median delay   14 f | false by class: ZOT:12 NOG:3 C2F:3 OP2:2 P2F:1 GRB:1
+  zoom out   recall  77.8% (42/54)  false   13 =  0.11/min  extra   0  median delay   22 f | false by class: NOG:8 P2F:3 GRB:1 2C2:1
+  series of 4, pauses up to 0 f: flick up: 92% fire, 0% opposite, 4% extra | flick down: 89% fire, 1% opposite, 6% extra | zoom in: 94% fire, 11% opposite, 3% extra | zoom out: 80% fire, 10% opposite, 6% extra
+  series of 4, pauses up to 8 f: flick up: 93% fire, 0% opposite, 3% extra | flick down: 88% fire, 1% opposite, 5% extra | zoom in: 93% fire, 11% opposite, 3% extra | zoom out: 79% fire, 7% opposite, 6% extra
+test frame acc 0.964

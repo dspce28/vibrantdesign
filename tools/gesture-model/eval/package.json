@@ -1,0 +1,8 @@
+{
+  "name": "gesture-model-checks",
+  "private": true,
+  "description": "Runs the site's gesture code over recorded hands. See ../README.md",
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}
