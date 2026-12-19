@@ -20,18 +20,24 @@ npm run dev
 
 ## Touch-free (hand gesture) copy
 
-Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a full-screen frame and a webcam hand tracker drives it. Every page also gets a "Use hand gestures" button. Without the variable the site is unchanged and `/gesture/` is a 404.
+Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a full-screen frame and a webcam hand tracker drives it, like a phone held at arm's length. Every page also gets a "Use hand gestures" button. Without the variable the site is unchanged and `/gesture/` is a 404.
 
 | Gesture | Action |
 | --- | --- |
-| Move your hand | Move the cursor ring (relative, like a touchpad) |
-| Index finger out, other fingers curled; tilt up / down and hold | Scroll up / down |
-| Double-tap thumb to index fingertip | Click (single taps are ignored on purpose) |
-| Pinch and hold ~0.6s, open to a "C" and pause, then spread / close | Zoom 100%–400% (open your palm, or stop moving, to keep it) |
+| Move your hand | Move the pointer ring; a control near it lights up |
+| Flick the fingers up / down (quick flick, slow return) | The page glides on / back by most of a screen. Flicks add up |
+| Tap the air with a finger | Click the control that is lit |
+| Hold the pointer still on a small button until the ring fills | Click (the fallback when a tap is not seen) |
+| Quickly spread / pinch thumb and index finger | Zoom in / out one step (100–300%) |
 
-- Hand reading: `src/gesture/`, the engine from the `gesture-website` project (tracking in a Web Worker, detectors tuned on recordings of real hands). Shell that applies it to the framed site: `src/components/gesture/GestureShell.tsx`.
+The panel also has Back, Home and zoom − / + buttons.
+
+- A small model reads the gestures. It was trained on recordings of real people at a webcam (the IPN Hand dataset, CC BY 4.0). How it works, how well it measured and the credits: [`docs/gesture-model.md`](docs/gesture-model.md).
+- Code: `src/gesture/` (camera and tracker in a Web Worker; `air/` is the gesture reader), `src/components/gesture/GestureShell.tsx` (applies it to the framed site). Weights: `public/models/air-gestures.json`.
+- Training code, accuracy checks and a browser test fed with recorded hands: [`tools/gesture-model/`](tools/gesture-model/README.md).
 - Hand tracking is MediaPipe, served from the site itself (`public/mediapipe/`); video never leaves the browser.
 - Embedded YouTube films and 360° tours are other sites' frames, so gestures cannot click inside them.
+- Where the work stands: [`docs/gesture-status.md`](docs/gesture-status.md).
 
 ## Where to edit content
 

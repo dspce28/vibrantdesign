@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Helper scripts for the gesture model, not part of the site:
     "tools/**",
+    // The hand tracker's own files, copied in by scripts/copy-mediapipe.mjs:
+    "public/mediapipe/**",
   ]),
 ]);
 
