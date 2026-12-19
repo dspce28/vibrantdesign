@@ -126,6 +126,17 @@ export class GestureSession {
     return this.stats.captureMode;
   }
 
+  /** The live camera stream, for a preview. Null until the camera is open. */
+  get preview(): MediaStream | null {
+    return this.stream;
+  }
+
+  /** Width over height of the camera picture (4:3 until the camera says otherwise). */
+  get aspect(): number {
+    const s = this.stream?.getVideoTracks()[0]?.getSettings();
+    return s?.width && s?.height ? s.width / s.height : 4 / 3;
+  }
+
   async start(): Promise<void> {
     if (this.worker) return;
 
@@ -177,9 +188,10 @@ export class GestureSession {
       const request = navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'user',
-          // Inference cost scales with pixels; 480x360 tracks as well as 720p.
-          width: { ideal: 480 },
-          height: { ideal: 360 },
+          // The size every webcam has natively. The tracker scales the picture
+          // down itself, so more pixels would only cost time.
+          width: { ideal: 640 },
+          height: { ideal: 480 },
           frameRate: { ideal: this.opts.targetFps, max: this.opts.targetFps },
         },
         audio: false,
@@ -268,6 +280,11 @@ export class GestureSession {
    * Safari/Firefox: no MediaStreamTrackProcessor, so the main thread has to
    * grab frames. createImageBitmap is async and the bitmap is transferred, so
    * the main thread still never runs inference -- it only copies pixels.
+   *
+   * Where the browser can say when a new camera frame is on screen, one picture
+   * is taken per camera frame. A plain timer drifts against the camera and so
+   * takes some frames twice and skips others, which reads as a hand that
+   * stutters.
    */
   private async startBitmapPump() {
     const video = document.createElement('video');
@@ -277,24 +294,38 @@ export class GestureSession {
     await video.play();
     this.video = video;
 
-    const interval = 1000 / this.opts.targetFps;
     let busy = false;
-
-    this.pumpTimer = window.setInterval(async () => {
+    const grab = async (t: number | null) => {
       if (busy || !this.worker || video.readyState < 2) return;
       busy = true;
       try {
         const bitmap = await createImageBitmap(video);
-        this.worker.postMessage(
-          { type: 'push-bitmap', bitmap, t: performance.now() },
-          [bitmap]
-        );
+        this.worker?.postMessage({ type: 'push-bitmap', bitmap, t }, [bitmap]);
       } catch {
-        /* transient decode hiccup; next tick will retry */
+        /* transient decode hiccup; the next frame will retry */
       } finally {
         busy = false;
       }
-    }, interval);
+    };
+
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      // Skip frames only when the camera runs clearly faster than asked for.
+      const minInterval = (1000 / this.opts.targetFps) * 0.6;
+      let last = -Infinity;
+      const onFrame = (now: number, meta: VideoFrameCallbackMetadata) => {
+        if (this.stopped || this.video !== video) return;
+        const t = meta.captureTime ?? meta.presentationTime ?? now;
+        if (t - last >= minInterval) {
+          last = t;
+          void grab(t);
+        }
+        video.requestVideoFrameCallback(onFrame);
+      };
+      video.requestVideoFrameCallback(onFrame);
+      return;
+    }
+
+    this.pumpTimer = window.setInterval(() => void grab(null), 1000 / this.opts.targetFps);
   }
 
   private handle(msg: WorkerToMain) {

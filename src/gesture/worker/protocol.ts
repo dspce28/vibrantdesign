@@ -29,7 +29,8 @@ export interface WorkerStartStream {
 export interface WorkerPushBitmap {
   type: 'push-bitmap';
   bitmap: ImageBitmap;
-  t: number;
+  /** When the camera took the picture, in ms on any steady clock; null if unknown. */
+  t: number | null;
 }
 
 export interface WorkerStop {

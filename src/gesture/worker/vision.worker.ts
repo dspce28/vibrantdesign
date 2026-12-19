@@ -35,6 +35,32 @@ let frameCount = 0;
 let fpsWindowAt = 0;
 let fps = 0;
 
+/**
+ * Camera time on this worker's clock.
+ *
+ * A frame's own timestamp says when it was captured, and that is what motion
+ * has to be measured against: the moment a frame happens to reach this loop
+ * wobbles with everything else the device is doing, and a wobbling clock turns
+ * a steady hand into a jittery one and a quick flick into a slow one. The
+ * camera's clock is pinned to ours on the first frame, and pinned again if the
+ * two drift apart (a paused tab, a camera that restarts its count).
+ */
+let clockOffset: number | null = null;
+let lastCamera = -Infinity;
+
+function cameraTime(cameraMs: number | null | undefined, now: number): number {
+  if (typeof cameraMs !== 'number' || !Number.isFinite(cameraMs) || cameraMs <= lastCamera) {
+    // No usable camera clock for this frame.
+    clockOffset = null;
+    return now;
+  }
+  lastCamera = cameraMs;
+  if (clockOffset === null || Math.abs(cameraMs + clockOffset - now) > 250) {
+    clockOffset = now - cameraMs;
+  }
+  return cameraMs + clockOffset;
+}
+
 function post(msg: WorkerToMain, transfer: Transferable[] = []) {
   ctx.postMessage(msg, transfer);
 }
@@ -73,7 +99,6 @@ function installImportScripts() {
       }
       // Indirect eval is the point here: it evaluates in global scope, which is
       // where MediaPipe looks for ModuleFactory. See the note above.
-      // eslint-disable-next-line no-eval
       (0, eval)(xhr.responseText);
     }
   };
@@ -225,14 +250,17 @@ function infer(source: TexImageSource, tMs: number) {
 /**
  * Drain the camera's VideoFrame stream.
  *
- * Two rules matter here. Every VideoFrame must be close()d or the capture
- * pipeline stalls after a handful of frames. And we deliberately run inference
- * below camera rate: the main thread interpolates between results, so paying
- * for 60Hz inference buys nothing but heat.
+ * Every VideoFrame must be close()d or the capture pipeline stalls after a
+ * handful of frames.
+ *
+ * Frames are only skipped when the camera runs clearly faster than the target
+ * rate. The test leaves 40% slack on purpose: a 30 fps camera does not deliver
+ * every 33.3 ms on the dot, and a strict "33.3 ms since the last one" test
+ * throws away every frame that arrives a hair early -- about half of them.
  */
 async function consume(stream: ReadableStream) {
   const reader = (stream as ReadableStream<VideoFrame>).getReader();
-  const minInterval = 1000 / targetFps;
+  const minInterval = (1000 / targetFps) * 0.6;
   running = true;
 
   try {
@@ -241,16 +269,16 @@ async function consume(stream: ReadableStream) {
       if (done) break;
       if (!videoFrame) continue;
 
-      const now = performance.now();
-      if (now < nextDueAt) {
+      const t = cameraTime(videoFrame.timestamp / 1000, performance.now());
+      if (t < nextDueAt) {
         dropped++;
         videoFrame.close();
         continue;
       }
-      nextDueAt = now + minInterval;
+      nextDueAt = t + minInterval;
 
       try {
-        infer(videoFrame, now);
+        infer(videoFrame, t);
       } finally {
         videoFrame.close();
       }
@@ -282,7 +310,7 @@ ctx.onmessage = async (ev: MessageEvent<MainToWorker>) => {
       case 'push-bitmap': {
         // Fallback path: throttling already happened on the main thread.
         try {
-          infer(msg.bitmap, msg.t);
+          infer(msg.bitmap, cameraTime(msg.t, performance.now()));
         } finally {
           msg.bitmap.close();
         }

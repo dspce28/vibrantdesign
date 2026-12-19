@@ -34,7 +34,7 @@ export type Handedness = 'Left' | 'Right' | 'Unknown';
 
 /** One inference result, as produced by the worker. */
 export interface HandFrame {
-  /** Monotonic ms timestamp (performance.now() domain on the worker clock). */
+  /** When the camera took the picture: ms, steadily increasing, on the worker's clock. */
   t: number;
   /** 21 landmarks, or null when no hand is present in the frame. */
   landmarks: Landmark[] | null;
