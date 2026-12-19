@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
-const { processOnce } = require('./lib');
+const { processOnce, trackOnce, matchesTemplate } = require('./lib');
 
 const configPath = path.join(__dirname, 'config.json');
 if (!fs.existsSync(configPath)) {
@@ -15,6 +15,10 @@ const config = {
   defaultCountryCode: '91',
   pollSeconds: 30,
   delayBetweenMessagesSeconds: 5,
+  trackSeconds: 120, // how often delivery / reply status is re-checked
+  notReceivedAfterMinutes: 30, // one tick for this long = "Not received"
+  ignoreAfterHours: 24, // delivered but no reply for this long = "Ignored"
+  trackDays: 7, // stop checking unanswered messages after this many days
   messageTemplate:
     "Hello {name}, I am Shreya from Vibrant Design. We tried to connect with you regarding your inquiry for interior design of your space. Let me know a good time to call back.",
   ...JSON.parse(fs.readFileSync(configPath, 'utf8')),
@@ -70,25 +74,68 @@ const RESTART = 2;
 // not that the number is bad.
 const BROWSER_ERROR = /detached frame|execution context|target closed|session closed|protocol error|navigation|page crashed|browser has disconnected/i;
 
-async function send(phone, text) {
+async function browserCall(fn) {
   try {
-    const id = await client.getNumberId(phone);
-    if (!id) throw new Error('number is not on WhatsApp');
-    await client.sendMessage(id._serialized, text);
+    return await fn();
   } catch (err) {
     if (BROWSER_ERROR.test(err.message)) err.transient = true;
     throw err;
   }
 }
 
+// Returns the WhatsApp id of the sent message, used later to track it.
+function send(phone, text) {
+  return browserCall(async () => {
+    const id = await client.getNumberId(phone);
+    if (!id) throw new Error('number is not on WhatsApp');
+    const msg = await client.sendMessage(id._serialized, text);
+    return msg && msg.id ? msg.id._serialized : '';
+  });
+}
+
+// Looks a sent message up again: its tick level, and the lead's first reply after it.
+function inspect(msgId) {
+  return browserCall(async () => {
+    const msg = await client.getMessageById(msgId);
+    if (!msg) return null;
+    const chat = await msg.getChat();
+    const recent = await chat.fetchMessages({ limit: 30 });
+    const reply = recent.find((m) => !m.fromMe && m.timestamp >= msg.timestamp);
+    return {
+      ack: msg.ack,
+      sentAtMs: msg.timestamp * 1000,
+      reply: reply ? { body: reply.body } : null,
+    };
+  });
+}
+
+// For a lead messaged before tracking existed: the latest message we sent them
+// that matches our template.
+function findSent(phone) {
+  return browserCall(async () => {
+    const id = await client.getNumberId(phone);
+    if (!id) return null;
+    const chat = await client.getChatById(id._serialized);
+    const recent = await chat.fetchMessages({ limit: 50 });
+    const mine = recent.reverse().find((m) => m.fromMe && matchesTemplate(m.body, config.messageTemplate));
+    return mine ? { msgId: mine.id._serialized, sentAtMs: mine.timestamp * 1000 } : null;
+  });
+}
+const notFound = new Set();
+
 let started = false;
 client.on('ready', async () => {
   if (started) return; // "ready" fires again when WhatsApp Web reloads itself
   started = true;
   console.log(`Ready. Checking the sheet every ${config.pollSeconds}s. Leave this window open.`);
+  let lastTrack = 0;
   for (;;) {
     try {
       await processOnce({ config, send, done, sleep });
+      if (Date.now() - lastTrack >= config.trackSeconds * 1000) {
+        lastTrack = Date.now();
+        await trackOnce({ config, inspect, findSent, notFound });
+      }
     } catch (err) {
       if (err.transient) {
         console.error(`WhatsApp window needs a restart (${err.message}). Restarting...`);

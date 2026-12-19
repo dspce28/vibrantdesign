@@ -21,6 +21,28 @@ column itself is never changed.
 4. Double-click `start.bat`. A WhatsApp Web window opens; the first time, scan
    the QR code shown in the black window (phone: Settings > Linked devices).
 
+## Tracking and dashboard
+
+After a message is sent, the sender keeps checking it (every `trackSeconds`,
+default 120) and writes the outcome to the **WhatsApp Delivery** column:
+
+| Value | Meaning |
+|---|---|
+| Sent | One tick, too early to tell |
+| Not received | Still one tick after `notReceivedAfterMinutes` (30) |
+| Received | Two grey ticks, inside the waiting period |
+| Read | Blue ticks, inside the waiting period |
+| Ignored | Delivered or read, no reply after `ignoreAfterHours` (24) |
+| Replied | The lead wrote back; their text is in **WhatsApp Reply** |
+
+Unanswered messages are checked for `trackDays` (7). Messages sent before
+tracking was added are found by phone number and tracked too. Read status
+depends on the lead having read receipts switched on. Do not edit the
+**WhatsApp Msg ID** column; it is how a message is matched to its row.
+
+The **Dashboard** tab counts leads per outcome with formulas over these
+columns and lists replies to follow up.
+
 ## Notes
 
 - Uses the Chrome or Edge already installed on the laptop.

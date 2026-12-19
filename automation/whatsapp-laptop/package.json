@@ -2,7 +2,7 @@
   "name": "sheet-whatsapp-laptop-sender",
   "private": true,
   "version": "1.0.0",
-  "scripts": { "start": "node sender.js", "test": "node test.js" },
+  "scripts": { "start": "node sender.js", "test": "node test.js && node test-track.js" },
   "engines": { "node": ">=18" },
   "dependencies": {
     "qrcode-terminal": "^0.12.0",
