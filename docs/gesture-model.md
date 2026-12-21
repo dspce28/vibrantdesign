@@ -97,7 +97,7 @@ On the 52 test recordings, through the same TypeScript the browser runs, with th
 - With no gesture being made (118 minutes, 68 of them pointing at things): a stray flick up every 17 minutes, a stray flick down every 100, a stray zoom every 17. Stray taps all came while the hand was pointing: 21 of them, one for every 3 minutes of pointing.
 - On a 1440×900 screen a tap made from a resting hand lands a median 11 px from where the pointer rested (15 taps). Most recorded taps are made on the move, and there the pointer is a median 74 px from where the tap began by the time it is recognised; lighting up the nearest control is what covers that. The resting pointer wobbles by about 4 px.
 
-In a real browser, fed with clips of recorded hands in real time (`tools/gesture-model/browser-test/`): one flick moved the page by 722 px where 720 was expected, four flicks by 2,878 of 2,880; zoom in and out stepped as they should; taps opened a project card and a 32×24 px navigation link; holding still on that link pressed it after 1.6 s; nothing was pressed when the pointer was only left near a button.
+In a real browser, fed with clips of recorded hands in real time (`tools/gesture-model/browser-test/`): one flick moved the page by the expected 720 px and four flicks by 2,880 (to within 2 px from run to run); zoom in and out stepped as they should; taps opened a project card and a 32×24 px navigation link; holding still on that link pressed it after 1.6 s; nothing was pressed when the pointer was only left near a button.
 
 The raw output is in `tools/gesture-model/results/`.
 

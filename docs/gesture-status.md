@@ -1,6 +1,6 @@
 # Touch-free copy: where the work stands
 
-A note for whoever picks this up next. Written 19 Dec 2026. Delete it once the open items are closed.
+A note for whoever picks this up next. Last updated 21 Dec 2026. Delete it once the open items are closed.
 
 ## The request
 
@@ -42,25 +42,26 @@ Lesson from 1 to 3: thresholds tuned on made-up hand movements do not survive a 
 
 Done and checked:
 
-- Type check and lint pass (`npx tsc --noEmit`, `npx eslint src/gesture src/components/gesture`).
+- Type check and lint of the gesture code pass (`npx tsc --noEmit`, `npx eslint src/gesture src/components/gesture`). Lint of the whole site reports errors in files this work did not touch.
 - Accuracy on 52 recordings of people the model never saw (numbers in `docs/gesture-model.md`, raw output in `tools/gesture-model/results/`).
-- Browser test with recorded hands passed in full on a local build: single and repeated flicks both ways, zoom in and out, tap on a large card and on a small link, hold-to-click, and no accidental press when the pointer is merely left near a button.
+- Browser test with recorded hands passed in full on a build of the final code (`tools/gesture-model/results/browser-test.txt`): single and repeated flicks both ways, zoom in and out, tap on a large card and on a small link, hold-to-click, no press when the pointer is merely left near a button, camera start, no page errors.
+- **Deployed.** Production of `vibrantdesign-gesture` was built from commit `502eaa4` on 21 Dec 2026. On the live address `/gesture/` shows the new instructions and `/models/air-gestures.json` is the same file as in the repository. Commits after `502eaa4` only touch the docs.
 
 Open:
 
-1. **Deploy.** The live copy may still be serving version 3 (commit `d383bd5`). Check which commit the production deployment of `vibrantdesign-gesture` was built from; if it is older than the branch head, make a production deployment of the branch head and confirm that `/gesture/` and `/models/air-gestures.json` load on the live address.
-2. **A live hand.** Nobody has tried version 4 with a real hand at a real webcam. Every earlier version passed its own tests and still failed there, so the owner's trial is the test that counts.
-3. After the last pointer change (`SLIP_SPEED` in `src/gesture/air/pointer.ts`) the production build and the browser test were not run again. The pointer check on recordings was, and is fine.
+1. **A live hand.** Nobody has tried version 4 with a real hand at a real webcam. Every earlier version passed its own tests and still failed there, so the owner's trial is the test that counts. The browser test could not be run against the live address from the session that built this (the address was not reachable from it); it ran against a local build of the same code.
 
 Known weak spots, in order:
 
 - **Zoom** is recognised first time about 6 times in 10. Opening the fingers and closing them again looks the same in the "zoom in" and "zoom out" recordings, so the data cannot separate them better. The panel's − and + buttons are the dependable way.
-- **Taps** need a clear, full tap of the finger; about 1 in 5 is missed, mostly small finger wiggles. Holding the pointer still on a small button until the ring fills is the fallback.
+- **Taps** need a clear, full tap of the finger; about 1 in 5 is missed, mostly small finger wiggles. Holding the pointer still on a small button until the ring fills is the fallback. While the hand is pointing, a tap that was not meant fires about once in 3 minutes.
 - Gestures cannot click inside the embedded YouTube films and 360° tours: those are other sites' frames.
+
+If the owner's trial shows a gesture failing, the useful next step is a recording of their own hand doing it (the page's test hook `window.__vdGestures` and the panel's confidence meters show what the model sees), not another round of threshold changes.
 
 ## How to deploy
 
-The project deploys from Git. With the Vercel tools: create a production deployment of project `vibrantdesign-gesture` from GitHub repository `dspce28/vibrantdesign`, branch `claude/busy-dijkstra-ms0h2j`, at the head commit; wait for it to be ready; then open `/gesture/` on the live address. With the CLI, from a checkout of the branch linked to that project: `vercel --prod`.
+The project is connected to the GitHub repository: every push to any branch builds a preview there, and production changes only when a production deployment is made. With the Vercel tools: create a production deployment of project `vibrantdesign-gesture` from GitHub repository `dspce28/vibrantdesign`, branch `claude/busy-dijkstra-ms0h2j`, at the head commit; wait for it to be ready; then open `/gesture/` on the live address. With the CLI, from a checkout of the branch linked to that project: `vercel --prod`.
 
 Locally:
 

@@ -1,0 +1,118 @@
+{
+ "flickUp": {
+  "fired": [
+   "flick-up"
+  ],
+  "moved": 720,
+  "expected": 720
+ },
+ "flickUpX4": {
+  "fired": [
+   "flick-up",
+   "flick-up",
+   "flick-up",
+   "flick-up"
+  ],
+  "moved": 2880,
+  "expected": 2880,
+  "every250ms": "0 0 0 0 0 0 0 407 585 670 701 839 1197 1344 1410 1430 1753 1995 2090 2138 2153 2522 2752 2818 2860 2871 2878 2880 2880 2880 2880 2880 2880 2880",
+  "limit": 13438
+ },
+ "flickDown": {
+  "fired": [
+   "flick-down"
+  ],
+  "moved": -716
+ },
+ "flickDownX4": {
+  "fired": [
+   "flick-down",
+   "flick-down",
+   "flick-down",
+   "flick-down"
+  ],
+  "moved": -2875,
+  "nowAt": 9
+ },
+ "zoomIn": {
+  "fired": [
+   "zoom-in"
+  ],
+  "zoom": 1.5,
+  "css": "translate(-553.54px, -337.31px) scale(1.5)"
+ },
+ "zoomOut": {
+  "fired": [
+   "zoom-out"
+  ],
+  "zoom": 1
+ },
+ "tapCard": {
+  "target": "/project/sodexo-noida/",
+  "size": "427x533",
+  "fired": [
+   "tap"
+  ],
+  "landedOff": 11,
+  "went": "/project/sodexo-noida/",
+  "from": "/projects/"
+ },
+ "tapSmall": {
+  "target": "/projects/",
+  "size": "32x24",
+  "fired": [
+   "tap"
+  ],
+  "landedOff": 8,
+  "went": "/projects/",
+  "from": "/"
+ },
+ "holdSmall": {
+  "target": "/projects/",
+  "size": "32x24",
+  "steps": 25,
+  "pointerOff": 6,
+  "lit": false,
+  "ringShown": true,
+  "drift": 6,
+  "fired": [
+   "hold"
+  ],
+  "afterMs": 1594,
+  "went": "/projects/",
+  "from": "/"
+ },
+ "lingerSmall": {
+  "target": "/projects/",
+  "size": "32x24",
+  "steps": 0,
+  "pointerOff": 0,
+  "lit": false,
+  "ringShown": false,
+  "drift": 1,
+  "fired": [],
+  "afterMs": 3511,
+  "went": "/",
+  "from": "/"
+ },
+ "holdBig": {
+  "target": "/project/sodexo-noida/",
+  "size": "427x533",
+  "steps": 11,
+  "pointerOff": 6,
+  "lit": false,
+  "ringShown": false,
+  "drift": 8,
+  "fired": [],
+  "afterMs": 3510,
+  "went": "/projects/",
+  "from": "/projects/"
+ },
+ "camera": {
+  "panel": "GESTURES | – | Show your hand to the camera | Scroll: flick your fingers up, like swiping a phone. Quick flick, slow return. Flick down to go back | Click: move your hand until a button lights up, then tap the air with your index finger. Or hold still on it until the ring fills | Zoom: quickly spread thumb and index finger to zoom in, quickly pinch them to zoom out | TURN OFF | BACK | HOME | − | + | Video stays on this device.",
+  "preview": true,
+  "videoSize": "640x480"
+ },
+ "errs": []
+}
+E2E_EXIT 0
