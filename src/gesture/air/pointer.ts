@@ -13,6 +13,13 @@
  *   - while the pointer is held (during a flick or a tap) the box rides along
  *     with the hand, so the gesture itself does not move the pointer.
  *
+ * A flick throws the whole hand out, and it comes back in its own time: at
+ * once, or after a look at the page. None of that is pointing. After a flick
+ * (`settle`) the pointer waits until the hand has stopped, and the box keeps
+ * account of how far it went along with the throw: when the hand comes back
+ * that way, the box comes back with it. Thrown out and brought back, the hand
+ * ends where it began and so does the pointer, however long the way back took.
+ *
  * It also remembers where the pointer last rested. A tap takes a moment to be
  * recognised and the hand has moved by then; the click belongs where the hand
  * was resting before the tap began, and `recall` puts the pointer back there.
@@ -49,6 +56,11 @@ export interface PointerConfig {
   shapeHoldMs: number;
   /** A hand gone for longer than this (ms) starts afresh when it returns. */
   awayMs: number;
+  /** The hand has stopped when it has stayed within `stillReach` palm sizes for `stillMs`. */
+  stillReach: number;
+  stillMs: number;
+  /** After a flick, the hand's way back is taken up by the box for this long (ms). */
+  oweMs: number;
 }
 
 export const POINTER_DEFAULTS: PointerConfig = {
@@ -65,6 +77,9 @@ export const POINTER_DEFAULTS: PointerConfig = {
   shapeRatio: 1.3,
   shapeHoldMs: 140,
   awayMs: 1500,
+  stillReach: 0.08,
+  stillMs: 150,
+  oweMs: 4000,
 };
 
 /** Below this hand speed (palm sizes/s) the box is left alone: the tracker's tremble is not the hand moving. */
@@ -81,6 +96,8 @@ export class HandPointer {
   held = false;
   /** Hand speed, palm sizes a second. */
   speed = 0;
+  /** True once the hand has stopped (it may still tremble). */
+  still = false;
 
   private fx: OneEuroFilter;
   private fy: OneEuroFilter;
@@ -93,9 +110,22 @@ export class HandPointer {
   private sizeSlow = 0;
   private lastT = -Infinity;
   private holdUntil = -Infinity;
+  /** After a flick the pointer waits for the hand to stop, but no longer than this. */
+  private waitUntil = -Infinity;
   private calmRun = 0;
   private fastRun = 0;
-  private calm: { t: number; x: number; y: number } | null = null;
+  /** Where the pointer last rested, and where the hand was then (in the picture). */
+  private calm: { t: number; x: number; y: number; hx: number; hy: number } | null = null;
+  /** Where the hand has been staying, and since when. */
+  private stay: { x: number; y: number; t: number } | null = null;
+  /**
+   * What the box owes after a flick: how far it went along with the hand (x, y, in the picture). While the
+   * pointer is held (`open`) that still grows. After that, `back` is how far the hand has come back along
+   * that line and `given` how much of it the box has followed. `given` is the furthest `back` so far, no
+   * more: a hand that trembles, or goes further out and returns, gets nothing twice, and one that has come
+   * all the way back has been given everything.
+   */
+  private owe: { x: number; y: number; until: number; open: boolean; back: number; given: number } | null = null;
 
   constructor(config: Partial<PointerConfig> = {}) {
     this.config = { ...POINTER_DEFAULTS, ...config };
@@ -107,12 +137,54 @@ export class HandPointer {
   release() {
     this.active = false;
     this.held = false;
+    this.still = false;
     this.calmRun = 0;
   }
 
   /** Keep the pointer where it is for `ms` from `t`: the hand may move, the pointer will not. */
   hold(t: number, ms: number) {
     this.holdUntil = Math.max(this.holdUntil, t + ms);
+  }
+
+  /**
+   * A flick has just been recognised. The pointer goes back to where the hand last rested (as with `recall`)
+   * and stays there until the hand has stopped once, `min` ms at least and `max` at most. What the box moves
+   * for this is remembered, and given back when the hand comes back the way it was thrown.
+   */
+  settle(t: number, width: number, height: number, min: number, max: number): { x: number; y: number } {
+    const c = this.calm;
+    const back = c !== null && t - c.t <= this.config.recallMs;
+    this.hold(t, min);
+    this.waitUntil = Math.max(this.waitUntil, t + max);
+    // a stop only counts from here on
+    this.stay = null;
+    this.still = false;
+    // In a row of flicks the box still owes for the earlier ones, and has kept count of how it moved since.
+    const o = this.owe;
+    const bx = this.bx;
+    const by = this.by;
+    if (back) this.seat(c.x, c.y, width, height);
+    if (o) {
+      this.reopen(o);
+      o.x += this.bx - bx;
+      o.y += this.by - by;
+      o.until = t + this.config.oweMs;
+    } else {
+      this.owe = { x: back ? this.hx - c.hx : 0, y: back ? this.hy - c.hy : 0, until: t + this.config.oweMs, open: true, back: 0, given: 0 };
+    }
+    return { x: this.x, y: this.y };
+  }
+
+  /** The pointer is held again: what is still owed becomes the starting point, and grows with the hand. */
+  private reopen(o: NonNullable<HandPointer['owe']>) {
+    if (o.open) return;
+    const far = Math.hypot(o.x, o.y);
+    const left = far > 0 ? 1 - o.given / far : 0;
+    o.x *= left;
+    o.y *= left;
+    o.open = true;
+    o.back = 0;
+    o.given = 0;
   }
 
   /**
@@ -180,6 +252,8 @@ export class HandPointer {
     this.hy = hy;
     this.lastT = t;
     const { w, h } = this.box(width, height);
+    if (fresh || !this.stay || Math.hypot(hx - this.stay.x, hy - this.stay.y) > c.stillReach * this.sizeFast) this.stay = { x: hx, y: hy, t };
+    this.still = t - this.stay.t >= c.stillMs;
 
     if (fresh) {
       // A hand coming into view picks the pointer up where it was left (in the middle, the first time).
@@ -193,27 +267,52 @@ export class HandPointer {
       this.calmRun = 0;
       this.fastRun = 0;
       this.holdUntil = -Infinity;
+      this.waitUntil = -Infinity;
+      this.owe = null;
     } else {
       // A finger starts to tap or flick: the hand rocks with it, and the pointer should not.
       // Only a hand that was still can start this; a hand on its way somewhere is just being moved.
       const fast = shapeSpeed > c.shapeFast && shapeSpeed > c.shapeRatio * this.speed;
       this.fastRun = fast ? this.fastRun + 1 : 0;
       if (fast && (t < this.holdUntil || (this.fastRun >= c.shapeFrames && this.restAge(t) <= c.shapeFromRest))) this.hold(t, c.shapeHoldMs);
-      this.held = t < this.holdUntil;
+      if (this.still) this.waitUntil = -Infinity;
+      this.held = t < this.holdUntil || t < this.waitUntil;
+      const o = this.owe;
       if (this.held) {
         this.bx += dx;
         this.by += dy;
+        if (o) {
+          this.reopen(o);
+          o.x += dx;
+          o.y += dy;
+        }
+      } else if (o) {
+        // The hand is coming back the way the flick threw it: the box comes back with it.
+        o.open = false;
+        const far = Math.hypot(o.x, o.y);
+        if (t > o.until || far - o.given < 1e-4) this.owe = null;
+        else {
+          o.back -= (dx * o.x + dy * o.y) / far;
+          const reach = Math.min(far, o.back);
+          if (reach > o.given) {
+            const k = (reach - o.given) / far;
+            this.bx -= k * o.x;
+            this.by -= k * o.y;
+            o.given = reach;
+          }
+        }
       }
     }
 
     // Keep the box where the whole hand can still be seen. The correction is slipped in while the
-    // hand moves, never while it rests, so the pointer does not creep on its own.
+    // hand moves, never while it rests, so the pointer does not creep on its own; and not while the
+    // box is out for a flick, because it is about to come back by itself.
     const s = this.sizeSlow;
     const loX = Math.min(0.6 * s + w / 2, aspect / 2);
     const hiX = Math.max(aspect - 0.6 * s - w / 2, aspect / 2);
     const loY = Math.min(1.0 * s + h / 2, 0.5);
     const hiY = Math.max(1 - 0.4 * s - h / 2, 0.5);
-    const slip = fresh ? Infinity : this.held || this.speed < SLIP_SPEED ? 0 : 0.35 * Math.hypot(dx, dy);
+    const slip = fresh ? Infinity : this.held || this.owe || this.speed < SLIP_SPEED ? 0 : 0.35 * Math.hypot(dx, dy);
     const pull = (v: number, lo: number, hi: number) => (v < lo ? Math.min(lo, v + slip) : v > hi ? Math.max(hi, v - slip) : v);
     this.bx = pull(this.bx, loX, hiX);
     this.by = pull(this.by, loY, hiY);
@@ -241,6 +340,6 @@ export class HandPointer {
 
     if (!this.held && this.speed < c.calmSpeed && shapeSpeed < c.calmShape) this.calmRun++;
     else this.calmRun = 0;
-    if (this.calmRun >= c.calmFrames) this.calm = { t, x: this.x, y: this.y };
+    if (this.calmRun >= c.calmFrames) this.calm = { t, x: this.x, y: this.y, hx, hy };
   }
 }

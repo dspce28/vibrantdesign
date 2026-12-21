@@ -34,7 +34,8 @@ import GestureDemo from "./GestureDemo";
 
 type Status = "idle" | "loading" | "on" | "error";
 type Inner = Window & typeof globalThis & { __lenis?: Lenis | null };
-type Api = { start: () => void; stop: () => void; zoom: (dir: 1 | -1 | 0) => void; home: () => void; back: () => void };
+type Api = { start: () => void; stop: () => void; zoom: (dir: 1 | -1 | 0) => void; home: () => void; back: () => void; report: () => string };
+type Kind = "flick" | "tap" | "zoom";
 type Hot = { el: Element; shell: boolean; d: number };
 
 const REMEMBER = "vd-gestures";
@@ -52,8 +53,10 @@ const GLIDE_TAU = 0.26;
 const CLICKABLE = "a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],[onclick],input,select,textarea,label,summary";
 /** How far from a control the pointer may be and still mean it (px). */
 const SNAP = 56;
-/** While a gesture plays out, the pointer stays where it was for this long (ms). */
-const HOLD: Record<AirGesture, number> = { "flick-up": 450, "flick-down": 450, tap: 300, "zoom-in": 400, "zoom-out": 400 };
+/** While a tap or a zoom plays out, the pointer stays where it was for this long (ms). */
+const HOLD = { tap: 300, "zoom-in": 400, "zoom-out": 400 };
+/** A flick throws the whole hand: the pointer waits until the hand has stopped, this long at least and at most (ms). */
+const FLICK_HOLD = { min: 450, max: 1200 };
 /** A tap belongs where the hand rested just before it, as long as that is this near (share of the screen's width). */
 const RECALL_REACH = 0.2;
 /** A control up to this size (px) is pressed in its middle. */
@@ -62,21 +65,20 @@ const SMALL = { w: 460, h: 240 };
  * Holding still: the pointer is brought to a control (it came at least `travel` px in the
  * `within` ms before), stays within `still` px for `wait` ms, a ring then fills for `fill` ms, and
  * the control is pressed. A pointer that was merely left near a button, or drifted there, presses
- * nothing, and what the hand does in the `after` ms following a gesture is that gesture ending,
- * not the pointer being brought anywhere. After a press the pointer has to go `leave` px away
- * before the next one, so nothing is pressed twice and a new page is not pressed just for
- * appearing under it.
+ * nothing. Nor does one that got there while the hand was coming into view or finishing a
+ * gesture: only what the hand does after it has stopped once counts as bringing the pointer
+ * somewhere. After a press the pointer has to go `leave` px away before the next one, so nothing
+ * is pressed twice and a new page is not pressed just for appearing under it.
  *
- * A big control (a project card) asks for more, because on a page of cards there is always one
- * under the pointer. It takes `bigWait` and `bigFill` instead, and the pointer must have been
- * moved there by a hand that had come to rest first (still for `settle` ms) since it came into
- * view or made a gesture: a hand coming back from a flick wanders a long way and then rests, and
- * that must not open whatever lies there. It is not pressed this way at all while the page is
- * magnified, where a hand rests to look, nor when it covers most of the screen.
+ * A big control (a project card) takes `bigWait` and `bigFill` instead: on a page of cards there
+ * is always one under the pointer. It is not pressed this way at all while the page is magnified,
+ * where a hand rests to look, nor when it covers most of the screen.
  */
-const DWELL = { travel: 90, within: 1500, still: 40, wait: 600, fill: 1000, leave: 70, after: 1000, settle: 400, bigWait: 1000, bigFill: 1400 };
+const DWELL = { travel: 90, within: 1500, still: 40, wait: 600, fill: 1000, leave: 70, bigWait: 1000, bigFill: 1400 };
 /** The fingertips marked in the panel's moving pictures: the ones that make each gesture. */
 const TIPS = { flick: [8, 12, 16, 20], tap: [8], zoom: [4, 8] };
+/** The commit this build was made from, where the host says (Vercel does). It heads the report. */
+const BUILD = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
 const SAID: Record<AirGesture, string> = { "flick-up": "↑", "flick-down": "↓", tap: "Click", "zoom-in": "Zoom in", "zoom-out": "Zoom out" };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -113,6 +115,8 @@ export default function GestureShell() {
   const [open, setOpen] = useState(true);
   const [speed, setSpeed] = useState<{ fps: number; delegate: string } | null>(null);
   const [shape, setShape] = useState(4 / 3);
+  const [copied, setCopied] = useState(false);
+  const [report, setReport] = useState<string | null>(null);
 
   useEffect(() => {
     // which page to open: /gesture/?p=/projects/
@@ -134,6 +138,56 @@ export default function GestureShell() {
     let hand: Landmark[] | null = null;
     let handAt = -Infinity; // when a hand was last seen, on the page's clock
     const fired: { gesture: AirGesture | "hold"; at: number; x: number; y: number }[] = [];
+
+    // A count of what happened, for when something does not respond: what was recognised, and what the
+    // model half saw (its level for a gesture rose past 0.2 and fell again without anything firing).
+    const fresh = () => ({
+      since: performance.now(),
+      frames: 0,
+      hand: 0,
+      palm: 0,
+      fired: { "flick-up": 0, "flick-down": 0, tap: 0, "zoom-in": 0, "zoom-out": 0, hold: 0 } as Record<AirGesture | "hold", number>,
+      near: { flick: [], tap: [], zoom: [] } as Record<Kind, number[]>,
+      bump: { flick: { peak: 0, hit: false }, tap: { peak: 0, hit: false }, zoom: { peak: 0, hit: false } } as Record<Kind, { peak: number; hit: boolean }>,
+    });
+    let diag = fresh();
+    const note = (landmarks: Landmark[] | null, any: boolean) => {
+      diag.frames++;
+      if (landmarks) {
+        diag.hand++;
+        diag.palm += Math.max(Math.hypot((landmarks[0].x - landmarks[9].x) * aspect, landmarks[0].y - landmarks[9].y), 1.3 * Math.hypot((landmarks[5].x - landmarks[17].x) * aspect, landmarks[5].y - landmarks[17].y));
+      }
+      const lv = engine?.levels;
+      if (!lv) return;
+      const now: Record<Kind, number> = { flick: Math.max(lv["flick-up"], lv["flick-down"]), tap: lv.tap, zoom: Math.max(lv["zoom-in"], lv["zoom-out"]) };
+      for (const k of ["flick", "tap", "zoom"] as const) {
+        const b = diag.bump[k];
+        if (any) b.hit = true;
+        b.peak = Math.max(b.peak, now[k]);
+        if (now[k] < 0.1) {
+          if (b.peak >= 0.2 && !b.hit) diag.near[k] = [...diag.near[k].slice(-11), b.peak];
+          b.peak = 0;
+          b.hit = false;
+        }
+      }
+    };
+    const describe = () => {
+      const secs = Math.max(1, Math.round((performance.now() - diag.since) / 1000));
+      const v = video.current;
+      const nearly = (k: Kind) => (diag.near[k].length ? `, ${diag.near[k].length} nearly (${diag.near[k].map((p) => p.toFixed(2)).join(" ")})` : ", 0 nearly");
+      const f = diag.fired;
+      const tracking = stats ? `tracking ${stats.fps} a second on ${stats.delegate} (${Math.round(stats.inferenceMs)} ms a picture)` : "no picture analysed yet";
+      return [
+        `Vibrant Designs gestures, build ${BUILD}`,
+        `camera ${v?.videoWidth ?? 0}x${v?.videoHeight ?? 0}, ${tracking}, screen ${innerWidth}x${innerHeight}`,
+        diag.hand
+          ? `hand in view ${Math.round((100 * diag.hand) / diag.frames)}% of ${secs} s, palm ${Math.round((100 * diag.palm) / diag.hand)}% of the picture's height`
+          : `no hand seen in ${secs} s`,
+        `scroll: ${f["flick-up"]} up and ${f["flick-down"]} down recognised${nearly("flick")}`,
+        `click: ${f.tap} pokes recognised${nearly("tap")}; ${f.hold} by holding still`,
+        `zoom: ${f["zoom-in"] + f["zoom-out"]} recognised${nearly("zoom")}`,
+      ].join("\n");
+    };
 
     const ready = fetch(MODEL_URL)
       .then((r) => {
@@ -163,17 +217,14 @@ export default function GestureShell() {
     const lens = { x: innerWidth / 2, y: innerHeight / 2 };
     let hot: Hot | null = null;
     /** Where the pointer settled on the lit control, and since when. */
-    let rest: { el: Element | null; x: number; y: number; since: number; brought: boolean; sure: boolean } = { el: null, x: 0, y: 0, since: 0, brought: false, sure: false };
+    let rest: { el: Element | null; x: number; y: number; since: number; brought: boolean } = { el: null, x: 0, y: 0, since: 0, brought: false };
     /** Where the pointer has been lately: tells a pointer that was brought somewhere from one that was left there. */
     const trail: { at: number; x: number; y: number }[] = [];
     /** Where the last press was made. Holding still does nothing until the pointer has left this spot. */
     let pressed: { x: number; y: number } | null = null;
     let heldAt = -Infinity;
-    /** When the last gesture was recognised, on the page's clock. */
-    let gestureAt = -Infinity;
-    /** Since when the hand has been at rest after coming into view or making a gesture; Infinity while it has not settled yet. */
-    let settledAt = Infinity;
-    let anchor: { x: number; y: number; at: number } | null = null;
+    /** Has the hand stopped since it came into view or made a gesture? Until then it is not bringing the pointer anywhere. */
+    let settled = false;
     let probedAt = 0;
     let sent = { x: -1, y: -1 };
 
@@ -356,18 +407,20 @@ export default function GestureShell() {
     };
 
     const act = (gesture: AirGesture, t: number) => {
-      const flick = gesture === "flick-up" || gesture === "flick-down";
       // The gesture has moved the hand. The pointer goes back to where the hand rested before it
       // began, and stays there while the hand finishes and comes back.
-      const at = pointer.recall(t, innerWidth, innerHeight, flick ? Infinity : innerWidth * RECALL_REACH);
-      pointer.hold(t, HOLD[gesture]);
-      gestureAt = performance.now();
-      fired.push({ gesture, at: gestureAt, x: at.x, y: at.y });
+      let at: { x: number; y: number };
+      if (gesture === "flick-up" || gesture === "flick-down") at = pointer.settle(t, innerWidth, innerHeight, FLICK_HOLD.min, FLICK_HOLD.max);
+      else {
+        at = pointer.recall(t, innerWidth, innerHeight, innerWidth * RECALL_REACH);
+        pointer.hold(t, HOLD[gesture]);
+      }
+      fired.push({ gesture, at: performance.now(), x: at.x, y: at.y });
       if (fired.length > 100) fired.shift();
+      diag.fired[gesture]++;
       rest.el = null;
       trail.length = 0;
-      settledAt = Infinity;
-      anchor = null;
+      settled = false;
       if (gesture === "flick-up") glide(1);
       else if (gesture === "flick-down") glide(-1);
       else if (gesture === "tap") {
@@ -398,6 +451,7 @@ export default function GestureShell() {
         pointer.update(landmarks, t, aspect, innerWidth, innerHeight, engine ? engine.shapeSpeed : 0);
         handAt = performance.now();
       } else pointer.release();
+      note(landmarks, events.length > 0);
       for (const e of events) act(e.gesture, t);
     };
 
@@ -425,8 +479,7 @@ export default function GestureShell() {
         if (ring.current) ring.current.style.opacity = live ? "1" : "0";
         setSeen(live);
         if (!live) hot = null;
-        settledAt = Infinity;
-        anchor = null;
+        settled = false;
       }
       if (ring.current) ring.current.style.transform = `translate3d(${shown.x.toFixed(1)}px, ${shown.y.toFixed(1)}px, 0)`;
 
@@ -476,36 +529,24 @@ export default function GestureShell() {
       let fill = 0;
       if (pressed && Math.hypot(pointer.x - pressed.x, pointer.y - pressed.y) > DWELL.leave) pressed = null;
       if (live) {
-        if (now - gestureAt > DWELL.after) {
-          trail.push({ at: now, x: pointer.x, y: pointer.y });
-          if (settledAt === Infinity) {
-            if (!anchor || Math.hypot(pointer.x - anchor.x, pointer.y - anchor.y) > DWELL.still) anchor = { x: pointer.x, y: pointer.y, at: now };
-            else if (now - anchor.at >= DWELL.settle) settledAt = now;
-          }
-        }
+        if (!settled && pointer.still && !pointer.held) settled = true;
+        if (settled) trail.push({ at: now, x: pointer.x, y: pointer.y });
         while (trail.length && now - trail[0].at > DWELL.within) trail.shift();
       } else trail.length = 0;
       if (live && hot && stillThere(hot) && !pressed) {
         if (hot.el !== rest.el || Math.hypot(pointer.x - rest.x, pointer.y - rest.y) > DWELL.still) {
-          const same = hot.el === rest.el;
-          const far = (q: { x: number; y: number }) => Math.hypot(q.x - pointer.x, q.y - pointer.y) >= DWELL.travel;
-          rest = {
-            el: hot.el,
-            x: pointer.x,
-            y: pointer.y,
-            since: now,
-            brought: trail.some(far) || (same && rest.brought),
-            sure: trail.some((q) => q.at >= settledAt && far(q)) || (same && rest.sure),
-          };
+          const brought = trail.some((q) => Math.hypot(q.x - pointer.x, q.y - pointer.y) >= DWELL.travel) || (hot.el === rest.el && rest.brought);
+          rest = { el: hot.el, x: pointer.x, y: pointer.y, since: now, brought };
         }
         const r = rectOf(hot);
         const small = r.w <= SMALL.w && r.h <= SMALL.h;
         const big = !small && zoomGoal <= 1 && view.z <= 1.001 && (r.w < innerWidth * 0.8 || r.h < innerHeight * 0.6);
-        if (small ? rest.brought : big && rest.sure) {
+        if (rest.brought && (small || big)) {
           fill = clamp((now - rest.since - (small ? DWELL.wait : DWELL.bigWait)) / (small ? DWELL.fill : DWELL.bigFill), 0, 1);
           if (fill >= 1) {
             fill = 0;
             fired.push({ gesture: "hold", at: now, x: rest.x, y: rest.y });
+            diag.fired.hold++;
             heldAt = now;
             click(pointer.x, pointer.y);
             say("Click");
@@ -598,6 +639,7 @@ export default function GestureShell() {
         onReady: () => {
           if (!alive) return;
           try { localStorage.setItem(REMEMBER, "1"); } catch {}
+          diag = fresh();
           aspect = s.aspect;
           setShape(aspect);
           if (video.current) {
@@ -637,6 +679,7 @@ export default function GestureShell() {
         else if (frame.current) frame.current.src = "/";
       },
       back: () => inner()?.history.back(),
+      report: describe,
     };
 
     // a kiosk that had it on keeps it on after a reload
@@ -678,6 +721,7 @@ export default function GestureShell() {
       levels: () => engine?.levels,
       hot: () => hot?.el ?? null,
       rest: () => rest,
+      report: describe,
     };
 
     return () => {
@@ -694,6 +738,18 @@ export default function GestureShell() {
   }, []);
 
   const on = status === "on";
+  /** The report goes to the clipboard; where the browser will not allow that, it is shown to be copied by hand. */
+  const copyReport = async () => {
+    const text = api.current?.report() ?? "";
+    try {
+      await navigator.clipboard.writeText(text);
+      setReport(null);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setReport(text);
+    }
+  };
   const slow = on && speed !== null && speed.fps > 0 && speed.fps < 14;
   const btn = "rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors";
   const meter = "mt-1.5 block h-[3px] overflow-hidden rounded-full bg-white/12";
@@ -734,7 +790,7 @@ export default function GestureShell() {
       <div ref={toast} aria-hidden className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-[#1a1320]/90 px-5 py-2 text-[15px] font-semibold text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)]" />
 
       {/* control panel */}
-      <div className="absolute left-3 top-1/2 w-[236px] -translate-y-1/2 overflow-hidden rounded-2xl border border-white/15 bg-[#1a1320]/90 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,.6)] backdrop-blur-xl max-sm:w-[168px]">
+      <div className="absolute left-3 top-1/2 max-h-[calc(100dvh-1rem)] w-[236px] -translate-y-1/2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-white/15 bg-[#1a1320]/90 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,.6)] backdrop-blur-xl [scrollbar-width:thin] max-sm:w-[168px]">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left">
           <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
             <span className={`h-2 w-2 rounded-full ${on ? (seen ? "bg-[#2e9b3a]" : "bg-[#f5c400]") : status === "loading" ? "animate-pulse bg-[#f5c400]" : "bg-white/35"}`} />
@@ -798,6 +854,12 @@ export default function GestureShell() {
               Video stays on this device.
               {on && speed && speed.fps > 0 ? ` Tracking ${speed.fps} times a second${speed.delegate === "CPU" ? " (no graphics chip)" : ""}.` : ""}
             </p>
+            {on || status === "error" ? (
+              <button type="button" onClick={copyReport} className="mt-1.5 text-left text-[10.5px] leading-snug text-white/60 underline underline-offset-2 hover:text-white">
+                {copied ? "Report copied" : "Not responding? Copy a report"}
+              </button>
+            ) : null}
+            {report ? <textarea readOnly value={report} rows={7} onFocus={(e) => e.currentTarget.select()} className="mt-2 block w-full resize-none rounded bg-black/40 p-1.5 font-mono text-[9.5px] leading-tight text-white/80" /> : null}
           </div>
         ) : null}
       </div>

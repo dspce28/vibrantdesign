@@ -10,7 +10,7 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--enable-unsafe-swiftshader'] });
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'] });
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'clipboard-read', 'clipboard-write'] });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
@@ -49,6 +49,37 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
         }
       };
       window.count = (from) => G.fired.slice(from).map((f) => f.gesture);
+      // A flick whose hand then comes back to where it was resting: at once, or after a look at the page.
+      // The recordings do not show that (the people in them went straight on to the next thing), so the way
+      // back is made up: the recorded hand is moved and reshaped evenly from where the flick threw it to
+      // where it rested before. Only the pointer is judged on this, not the gesture reader.
+      window.flickAndBack = async (c, seat, { pause = 0, back = 600, rest = 2600, stay = false } = {}) => {
+        const kn = (f) => { let x = 0, y = 0; for (const k of [5, 9, 13, 17]) { x += f[2 * k] * c.aspect; y += f[2 * k + 1]; } return [x / 4, y / 4]; };
+        const h = c.firesAt - 4;
+        const home = c.frames[h];
+        const far = (i) => (c.frames[i] ? Math.hypot(kn(c.frames[i])[0] - kn(home)[0], kn(c.frames[i])[1] - kn(home)[1]) : -1);
+        let apex = c.firesAt;
+        for (let i = c.firesAt; i <= Math.min(c.frames.length - 1, c.firesAt + 12); i++) if (far(i) > far(apex)) apex = i;
+        const palm = Math.max(Math.hypot((home[0] - home[18]) * c.aspect, home[1] - home[19]), 1.3 * Math.hypot((home[10] - home[34]) * c.aspect, home[11] - home[35]));
+        G.setAspect(c.aspect);
+        await hover(c, h, 900);
+        seat();
+        await hover(c, h, 300);
+        await play({ ...c, frames: c.frames.slice(h, apex + 1) });
+        const top = c.frames[apex];
+        // or it does not come back: the hand stays where the flick threw it
+        if (stay) { await hover(c, apex, rest); return { thrown: +(far(apex) / palm).toFixed(2), then: { x: G.pointer.x, y: G.pointer.y }, home: top }; }
+        if (pause) await hover(c, apex, pause);
+        const n = Math.max(2, Math.round(back / 33));
+        for (let i = 1; i <= n; i++) {
+          const u = i / n, e = u * u * (3 - 2 * u);
+          G.feed(unpack(top.map((v, k) => v + (home[k] - v) * e)), performance.now());
+          await sleep(33);
+        }
+        const then = { x: G.pointer.x, y: G.pointer.y };
+        await hover(c, h, rest);
+        return { thrown: +(far(apex) / palm).toFixed(2), then, home };
+      };
     });
   };
 
@@ -228,32 +259,58 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
   await p.screenshot({ path: SHOTS + 'pointer-on-card.png' });
   await p.evaluate(() => away());
 
-  // ── after a flick the hand comes back and rests: the card that has come under the pointer must not be pressed ──
-  await open('/projects/');
-  await p.evaluate(async () => { inner().__lenis.scrollTo(700, { immediate: true, force: true }); await sleep(800); });
-  out.restAfterFlick = await p.evaluate(async ({ c, pick }) => {
-    const w = inner();
-    let target = null;
-    for (let k = 0; k < 40 && !target; k++) { target = new Function('w', `return (${pick})(w)`)(w); if (!target) await sleep(250); }
-    if (!target) return { err: 'no target in view' };
-    const r = target.getBoundingClientRect();
-    const n = G.fired.length, before = w.location.pathname, y0 = w.scrollY;
-    // the hand is resting on a card when it flicks
-    await play(c, { at: c.firesAt - 25, then: () => G.pointer.seat(r.left + r.width / 2, r.top + r.height / 2, innerWidth, innerHeight) });
-    const afterClip = { x: Math.round(G.pointer.x), y: Math.round(G.pointer.y) };
-    await hover(c, c.frames.length - 1, 4500);
-    const hot = G.hot();
-    const hr = hot ? hot.getBoundingClientRect() : null;
-    return { fired: count(n), scrolled: Math.round(w.scrollY - y0), pointerMovedWithReturn: Math.round(Math.hypot(afterClip.x - (r.left + r.width / 2), afterClip.y - (r.top + r.height / 2))), under: hot ? (hot.getAttribute('href') || hot.tagName).slice(0, 40) : null, underSize: hr ? `${Math.round(hr.width)}x${Math.round(hr.height)}` : null, went: inner().location.pathname, from: before };
-  }, { c: clip('flick-up-1'), pick: CARD });
-  await p.evaluate(() => away());
+  // ── a flick, and the hand comes back (or stays where it was thrown): the pointer must end where it was, the card that has
+  //    scrolled under it is not pressed, and afterwards the pointer still follows the hand ──
+  out.flickAndBack = {};
+  for (const [name, o, which = 'flick-up-1', from = 700] of [
+    ['atOnce', { pause: 0, back: 500 }],
+    ['afterALook', { pause: 700, back: 700 }],
+    ['afterALongLook', { pause: 1800, back: 700 }],
+    ['staysThere', { stay: true, rest: 3200 }],
+    ['downAfterALook', { pause: 700, back: 700 }, 'flick-down-1', 1500],
+  ]) {
+    await open('/projects/');
+    await p.evaluate(async (y) => { inner().__lenis.scrollTo(y, { immediate: true, force: true }); await sleep(800); }, from);
+    out.flickAndBack[name] = await p.evaluate(async ({ c, pick, o }) => {
+      const w = inner();
+      let target = null;
+      for (let k = 0; k < 40 && !target; k++) { target = new Function('w', `return (${pick})(w)`)(w); if (!target) await sleep(250); }
+      if (!target) return { err: 'no target in view' };
+      const r = target.getBoundingClientRect();
+      const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+      const n = G.fired.length, before = w.location.pathname, y0 = w.scrollY;
+      const res = await flickAndBack(c, () => G.pointer.seat(tx, ty, innerWidth, innerHeight), o);
+      const off = (q) => Math.round(Math.hypot(q.x - tx, q.y - ty));
+      const atRest = off(G.pointer);
+      const fired = count(n), went = inner().location.pathname;
+      // then the hand moves a little to its side: the pointer goes with it
+      const x0 = G.pointer.x;
+      for (let i = 1; i <= 12; i++) {
+        G.feed(res.home.reduce((a, v, k) => (k % 2 ? a : [...a, { x: v - 0.005 * i, y: res.home[k + 1], z: 0 }]), []), performance.now());
+        await sleep(33);
+      }
+      return { fired, scrolled: Math.round(w.scrollY - y0), thrownPalmSizes: res.thrown, pointerOffWhenBack: off(res.then), pointerOffAtRest: atRest, thenFollowsBy: Math.round(G.pointer.x - x0), went, from: before };
+    }, { c: clip(which), pick: CARD, o });
+    await p.evaluate(() => away());
+  }
+
+  // ── the report for when something does not respond: counts of what was recognised on this page ──
+  out.report = await p.evaluate(() => G.report().split('\n'));
 
   // ── the real camera path (Chromium's fake camera: no hand in it) ──
   await p.getByRole('button', { name: 'Start camera' }).click();
   await p.waitForFunction(() => /Show your hand|Hand in view/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
-  await p.waitForTimeout(2500);
+  // the pictures have to reach the hand tracker and come back: the panel says how often, once that has been measured
+  const camT0 = Date.now();
+  const tracking = await p.waitForFunction(() => (document.body.innerText.match(/Tracking \d+ times a second[^.]*/) || [null])[0], null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => null);
+  const trackingAfterMs = Date.now() - camT0;
   out.camera = await p.evaluate(() => ({ panel: document.querySelector('.fixed.inset-0 > div:last-child').innerText.replace(/\n+/g, ' | ').slice(0, 900), preview: !!document.querySelector('video')?.srcObject, videoSize: `${document.querySelector('video')?.videoWidth}x${document.querySelector('video')?.videoHeight}` }));
+  out.camera.tracking = tracking ?? 'no picture analysed within 60 s';
+  out.camera.trackingAfterMs = trackingAfterMs;
   await p.screenshot({ path: SHOTS + 'camera-on.png' });
+  await p.getByRole('button', { name: 'Not responding? Copy a report' }).click();
+  await p.waitForTimeout(400);
+  out.reportCopied = await p.evaluate(async () => ({ label: [...document.querySelectorAll('button')].map((b) => b.textContent).find((t) => /report/i.test(t)), clipboard: (await navigator.clipboard.readText().catch((e) => 'ERR ' + e.message)).split('\n') }));
   out.errs = errs.slice(0, 10);
   console.log(JSON.stringify(out, null, 1));
   await b.close();

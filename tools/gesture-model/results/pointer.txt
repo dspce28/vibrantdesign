@@ -1,8 +1,20 @@
-pointer on a 1440x900 screen, recall on, holds on 
+pointer on a 1440x900 screen, recall on, holds on, after a flick it waits for the hand to stop 
+  tap lands this far from where it was aimed   n= 163  median   63 px   75%  224   90%  423
+    (pointer at that moment, before recall)    n= 163  median   84 px   75%  218   90%  423
+    taps from a resting hand                   n=  15  median   10 px   75%   46   90%   57
+    taps from a moving hand                    n= 148  median   74 px   75%  254   90%  474
+  pointer is this far off 1 s after a flick    n=  96  median  116 px   75%  284   90%  531
+    and 2 s after                              n=  89  median  204 px   75%  439   90%  708
+  wobble while the hand rests (rms)            n= 156  median    4 px   75%    7   90%   11
+  pointer held 8.3% of the time while simply pointing, 14.2% overall; it passes on 92% of the hand's travel; stalls: 801 (13.0/min of pointing), median 267 ms, 90% 800 ms
+
+for comparison, settle=0 (the pointer as it was: held for 450 ms after a flick, the hand's way back not taken up):
+pointer on a 1440x900 screen, recall on, holds on, after a flick it is held 450 ms 
   tap lands this far from where it was aimed   n= 163  median   63 px   75%  224   90%  423
     (pointer at that moment, before recall)    n= 163  median   86 px   75%  218   90%  423
     taps from a resting hand                   n=  15  median   11 px   75%   46   90%   57
     taps from a moving hand                    n= 148  median   74 px   75%  254   90%  467
   pointer is this far off 1 s after a flick    n=  96  median  148 px   75%  339   90%  534
+    and 2 s after                              n=  89  median  243 px   75%  468   90%  714
   wobble while the hand rests (rms)            n= 156  median    4 px   75%    8   90%   11
   pointer held 8.2% of the time while simply pointing, 14.1% overall; it passes on 92% of the hand's travel; stalls: 796 (13.0/min of pointing), median 267 ms, 90% 800 ms

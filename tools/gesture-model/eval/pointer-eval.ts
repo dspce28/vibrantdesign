@@ -1,5 +1,6 @@
 // How steady is the pointer through taps and flicks? Replays the test recordings through the engine and the pointer.
-//   run.sh pointer-eval model=<json> [cfg='{"shapeFast":3}'] [recall=1] [holds=1]
+//   run.sh pointer-eval model=<json> [cfg='{"shapeFast":3}'] [recall=1] [holds=1] [settle=1]
+//   settle=0: after a flick the pointer is only held for 450 ms, as it was before it learned to wait for the hand to stop
 import { readFileSync } from 'node:fs';
 import { manifest, load, labels, CLASSES, ASPECT, FPS } from './data';
 import { AirEngine } from '../../../src/gesture/air/engine';
@@ -11,10 +12,11 @@ const model = parts.length > 1 ? { ...parts[0], also: parts.slice(1) } : parts[0
 const cfg: Partial<PointerConfig> = args.cfg ? JSON.parse(args.cfg) : {};
 const useRecall = (args.recall ?? '1') === '1';
 const useHolds = (args.holds ?? '1') === '1';
+const useSettle = (args.settle ?? '1') === '1';
 const W = 1440, H = 900, STEP = 1000 / FPS;
 const HOLD: Record<string, number> = { 'flick-up': 450, 'flick-down': 450, tap: 300, 'zoom-in': 400, 'zoom-out': 400 };
 const vids = manifest().filter((v) => v.split === (args.split ?? 'test'));
-const tapErr: number[] = [], tapRaw: number[] = [], flickDrift: number[] = [], rest: number[] = [], tapRest: number[] = [], tapMove: number[] = [];
+const tapErr: number[] = [], tapRaw: number[] = [], flickDrift: number[] = [], flickDrift2: number[] = [], rest: number[] = [], tapRest: number[] = [], tapMove: number[] = [];
 let pointFrames = 0, pointHeld = 0, allFrames = 0, allHeld = 0, pathHeld = 0, pathFree = 0;
 const stall: number[] = [];
 for (const v of vids) {
@@ -37,8 +39,10 @@ for (const v of vids) {
     else { ptr.release(); free.release(); }
     for (const e of evs) {
       const rx = ptr.x, ry = ptr.y;
-      if (useRecall) ptr.recall(t, W, H);
-      if (useHolds) ptr.hold(t, HOLD[e.gesture]);
+      if (useHolds) {
+        if (useSettle && (e.gesture === 'flick-up' || e.gesture === 'flick-down')) ptr.settle(t, W, H, 450, 1200);
+        else { if (useRecall) ptr.recall(t, W, H); ptr.hold(t, HOLD[e.gesture]); }
+      } else if (useRecall) ptr.recall(t, W, H);
       fires.push({ f: i, g: e.gesture, x: ptr.x, y: ptr.y, rx, ry });
     }
     xs[i] = ptr.x; ys[i] = ptr.y; ok[i] = lm ? 1 : 0; sp[i] = ptr.speed; fsp[i] = free.speed;
@@ -73,6 +77,8 @@ for (const v of vids) {
     } else {
       const j = Math.min(data.length - 1, f.f + 30);
       if (ok[j]) flickDrift.push(Math.hypot(xs[j] - ax, ys[j] - ay));
+      const j2 = Math.min(data.length - 1, f.f + 60);
+      if (ok[j2]) flickDrift2.push(Math.hypot(xs[j2] - ax, ys[j2] - ay));
     }
   }
   // jitter while the hand rests
@@ -88,11 +94,12 @@ for (const v of vids) {
 }
 const q = (a: number[], p: number) => (a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] : NaN);
 const line = (name: string, a: number[]) => console.log(`  ${name.padEnd(44)} n=${String(a.length).padStart(4)}  median ${q(a, 0.5).toFixed(0).padStart(4)} px   75% ${q(a, 0.75).toFixed(0).padStart(4)}   90% ${q(a, 0.9).toFixed(0).padStart(4)}`);
-console.log(`pointer on a ${W}x${H} screen, recall ${useRecall ? 'on' : 'off'}, holds ${useHolds ? 'on' : 'off'} ${args.cfg ?? ''}`);
+console.log(`pointer on a ${W}x${H} screen, recall ${useRecall ? 'on' : 'off'}, holds ${useHolds ? 'on' : 'off'}, after a flick ${useSettle ? 'it waits for the hand to stop' : 'it is held 450 ms'} ${args.cfg ?? ''}`);
 line('tap lands this far from where it was aimed', tapErr);
 line('  (pointer at that moment, before recall)', tapRaw);
 line('  taps from a resting hand', tapRest);
 line('  taps from a moving hand', tapMove);
 line('pointer is this far off 1 s after a flick', flickDrift);
+line('  and 2 s after', flickDrift2);
 line('wobble while the hand rests (rms)', rest);
 console.log(`  pointer held ${((100 * pointHeld) / pointFrames).toFixed(1)}% of the time while simply pointing, ${((100 * allHeld) / allFrames).toFixed(1)}% overall; it passes on ${((100 * pathHeld) / pathFree).toFixed(0)}% of the hand's travel; stalls: ${stall.length} (${(stall.length / (pointFrames / FPS / 60)).toFixed(1)}/min of pointing), median ${q(stall, 0.5).toFixed(0)} ms, 90% ${q(stall, 0.9).toFixed(0)} ms`);
