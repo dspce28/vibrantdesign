@@ -77,6 +77,9 @@ If the owner's trial shows a gesture failing, ask for the report first: the pane
 | 21 Dec 2026 | `502eaa4` | Version 4: flick, tap, zoom |
 | 21 Dec 2026 | `a563438` | A zoom gesture switches between 100% and 200% |
 | 21 Dec 2026 | `fedd7e0` | Moving pictures of the gestures, "poke" wording, holding still presses large cards |
+| 21 Dec 2026 | `389d421` | The pointer stays put through a flick and the hand's way back, "Copy a report" link, the panel scrolls on a short screen |
+
+The last row is what is live. It was checked on the live address after the deployment: `/gesture/` answers, and the script it loads carries the build id `389d421` and the new pointer code. Commits after `389d421` only touch this note.
 
 ## How to deploy
 
