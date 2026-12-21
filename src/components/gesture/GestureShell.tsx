@@ -14,7 +14,7 @@ import type { Landmark } from "@/gesture/types";
  *
  *   flick the fingers up or down   the page glides, as after a swipe
  *   tap the air                    a click, on whatever the pointer has lit up
- *   spread / close two fingers     zoom in / out, around the pointer
+ *   spread two fingers             zoom in around the pointer; again, back out
  *
  * A small button can also be pressed by holding the pointer still on it: slower
  * than a tap, but it cannot be missed.
@@ -36,7 +36,12 @@ type Hot = { el: Element; shell: boolean; d: number };
 
 const REMEMBER = "vd-gestures";
 const MODEL_URL = "/models/air-gestures.json";
-const ZOOM_STEPS = [1, 1.5, 2.25, 3];
+/** What the panel's - and + buttons step through. */
+const ZOOM_STEPS = [1, 1.5, 2, 3];
+/** A zoom gesture magnifies to this, or puts a magnified page back to 1. */
+const ZOOM_GESTURE = 2;
+/** After a zoom gesture, more zoom events are the same movement finishing: ignored for this long (ms). */
+const ZOOM_SETTLE = 1500;
 /** One flick moves the page by this share of the screen... */
 const FLICK_SCREENS = 0.8;
 /** ...and the glide dies away with this time constant (s), like a page let go after a swipe. */
@@ -131,6 +136,8 @@ export default function GestureShell() {
     // ── the view: how the site's frame is magnified, and the glide left over from a flick ──
     const view = { z: 1, tx: 0, ty: 0 };
     let zoomGoal = 1;
+    /** When the last zoom gesture counted, on the tracker's clock (ms). */
+    let zoomedAt = -Infinity;
     let shownZoom = 100;
     let painted = "";
     /** Page pixels still to glide; positive is down the page. */
@@ -210,14 +217,17 @@ export default function GestureShell() {
     const bump = (dir: number) =>
       frame.current?.animate([{ translate: "0 0" }, { translate: `0 ${-dir * 16}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(.2,.8,.3,1)" });
 
-    const zoomBy = (dir: 1 | -1 | 0, x: number, y: number) => {
-      const i = ZOOM_STEPS.reduce((best, z, k) => (Math.abs(z - zoomGoal) < Math.abs(ZOOM_STEPS[best] - zoomGoal) ? k : best), 0);
-      const next = dir === 0 ? 1 : ZOOM_STEPS[clamp(i + dir, 0, ZOOM_STEPS.length - 1)];
+    const zoomTo = (next: number, x: number, y: number) => {
       if (view.z <= 1.001 && next > 1) {
         lens.x = x;
         lens.y = y;
       }
       zoomGoal = next;
+    };
+    /** The panel's buttons: one step in or out, or 0 for no magnification. */
+    const zoomBy = (dir: 1 | -1 | 0, x: number, y: number) => {
+      const i = ZOOM_STEPS.reduce((best, z, k) => (Math.abs(z - zoomGoal) < Math.abs(ZOOM_STEPS[best] - zoomGoal) ? k : best), 0);
+      zoomTo(dir === 0 ? 1 : ZOOM_STEPS[clamp(i + dir, 0, ZOOM_STEPS.length - 1)], x, y);
     };
 
     // ── what the pointer is on ───────────────────────────────────────────────
@@ -342,7 +352,19 @@ export default function GestureShell() {
         // a tap that lands just as holding still has pressed the button is the same press, not a second one
         if (performance.now() - heldAt < 700) return;
         click(at.x, at.y);
-      } else zoomBy(gesture === "zoom-in" ? 1 : -1, at.x, at.y);
+      } else {
+        // Spreading and pinching cannot be told apart on real hands: most hands that spread close again
+        // straight after, and a pinch begins with the fingers opening. In recordings of people asked to
+        // zoom in or out, reading the direction from the hand got 6 in 10 right. So a zoom gesture carries
+        // no direction: it magnifies a page that is not magnified and puts a magnified one back, and what
+        // the hand does in the moment after belongs to the same gesture.
+        if (t >= zoomedAt && t - zoomedAt < ZOOM_SETTLE) return;
+        zoomedAt = t;
+        const back = zoomGoal > 1;
+        zoomTo(back ? 1 : ZOOM_GESTURE, at.x, at.y);
+        say(back ? "Zoom out" : "Zoom in");
+        return;
+      }
       say(SAID[gesture]);
     };
 
@@ -708,7 +730,7 @@ export default function GestureShell() {
                 <span className={meter}><span ref={meterTap} className={fill} /></span>
               </li>
               <li>
-                <b className="font-semibold text-white">Zoom:</b> quickly spread thumb and index finger to zoom in, quickly pinch them to zoom out
+                <b className="font-semibold text-white">Zoom:</b> quickly spread thumb and index finger apart to zoom in. Do it again to zoom back out
                 <span className={meter}><span ref={meterZoom} className={fill} /></span>
               </li>
             </ul>

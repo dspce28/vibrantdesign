@@ -28,9 +28,9 @@ Builds made with `NEXT_PUBLIC_GESTURES=1` add `/gesture/`: the site runs in a fu
 | Flick the fingers up / down (quick flick, slow return) | The page glides on / back by most of a screen. Flicks add up |
 | Tap the air with a finger | Click the control that is lit |
 | Hold the pointer still on a small button until the ring fills | Click (the fallback when a tap is not seen) |
-| Quickly spread / pinch thumb and index finger | Zoom in / out one step (100–300%) |
+| Quickly spread thumb and index finger | Zoom in to 200% around the pointer. The same gesture again zooms back out |
 
-The panel also has Back, Home and zoom − / + buttons.
+The panel also has Back, Home and zoom − / + buttons (100, 150, 200, 300%).
 
 - A small model reads the gestures. It was trained on recordings of real people at a webcam (the IPN Hand dataset, CC BY 4.0). How it works, how well it measured and the credits: [`docs/gesture-model.md`](docs/gesture-model.md).
 - Code: `src/gesture/` (camera and tracker in a Web Worker; `air/` is the gesture reader), `src/components/gesture/GestureShell.tsx` (applies it to the framed site). Weights: `public/models/air-gestures.json`.

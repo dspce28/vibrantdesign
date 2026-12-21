@@ -3,7 +3,7 @@
   "fired": [
    "flick-up"
   ],
-  "moved": 720,
+  "moved": 717,
   "expected": 720
  },
  "flickUpX4": {
@@ -13,16 +13,16 @@
    "flick-up",
    "flick-up"
   ],
-  "moved": 2880,
+  "moved": 2884,
   "expected": 2880,
-  "every250ms": "0 0 0 0 0 0 0 407 585 670 701 839 1197 1344 1410 1430 1753 1995 2090 2138 2153 2522 2752 2818 2860 2871 2878 2880 2880 2880 2880 2880 2880 2880",
+  "every250ms": "0 0 0 0 0 0 0 407 600 672 704 944 1251 1374 1414 1431 1698 1984 2094 2135 2152 2545 2763 2839 2868 2880 2884 2884 2884 2884 2884 2884 2884 2884",
   "limit": 13438
  },
  "flickDown": {
   "fired": [
    "flick-down"
   ],
-  "moved": -716
+  "moved": -715
  },
  "flickDownX4": {
   "fired": [
@@ -31,29 +31,74 @@
    "flick-down",
    "flick-down"
   ],
-  "moved": -2875,
-  "nowAt": 9
+  "moved": -2882,
+  "nowAt": 4
  },
  "zoomIn": {
+  "from": 1,
   "fired": [
    "zoom-in"
   ],
-  "zoom": 1.5,
-  "css": "translate(-553.54px, -337.31px) scale(1.5)"
+  "zoom": 2,
+  "css": "translate(-1109.13px, -675.18px) scale(2)"
  },
- "zoomOut": {
+ "zoomBack": {
+  "from": 2,
   "fired": [
    "zoom-out"
   ],
-  "zoom": 1
+  "zoom": 1,
+  "css": ""
  },
+ "zoomInAndBack": {
+  "from": 1,
+  "fired": [
+   "zoom-in",
+   "zoom-out"
+  ],
+  "zoom": 2,
+  "css": "translate(-1329.86px, -558.17px) scale(2)"
+ },
+ "zoomOutWithOpening": {
+  "from": 2,
+  "fired": [
+   "zoom-in",
+   "zoom-out"
+  ],
+  "zoom": 1,
+  "css": ""
+ },
+ "spreadOnce": {
+  "from": 1,
+  "fired": [
+   "zoom-in"
+  ],
+  "zoom": 2,
+  "css": "translate(-1352.28px, -557.17px) scale(2)"
+ },
+ "spreadAgain": {
+  "from": 2,
+  "fired": [
+   "zoom-in"
+  ],
+  "zoom": 1,
+  "css": ""
+ },
+ "zoomButtons": [
+  1.5,
+  2,
+  3,
+  2,
+  1.5,
+  1
+ ],
  "tapCard": {
   "target": "/project/sodexo-noida/",
   "size": "427x533",
   "fired": [
    "tap"
   ],
-  "landedOff": 11,
+  "landedOff": 5,
   "went": "/project/sodexo-noida/",
   "from": "/projects/"
  },
@@ -63,7 +108,7 @@
   "fired": [
    "tap"
   ],
-  "landedOff": 8,
+  "landedOff": 5,
   "went": "/projects/",
   "from": "/"
  },
@@ -74,11 +119,11 @@
   "pointerOff": 6,
   "lit": false,
   "ringShown": true,
-  "drift": 6,
+  "drift": 7,
   "fired": [
    "hold"
   ],
-  "afterMs": 1594,
+  "afterMs": 1575,
   "went": "/projects/",
   "from": "/"
  },
@@ -86,12 +131,12 @@
   "target": "/projects/",
   "size": "32x24",
   "steps": 0,
-  "pointerOff": 0,
+  "pointerOff": 1,
   "lit": false,
   "ringShown": false,
-  "drift": 1,
+  "drift": 0,
   "fired": [],
-  "afterMs": 3511,
+  "afterMs": 3526,
   "went": "/",
   "from": "/"
  },
@@ -102,17 +147,16 @@
   "pointerOff": 6,
   "lit": false,
   "ringShown": false,
-  "drift": 8,
+  "drift": 7,
   "fired": [],
-  "afterMs": 3510,
+  "afterMs": 3528,
   "went": "/projects/",
   "from": "/projects/"
  },
  "camera": {
-  "panel": "GESTURES | – | Show your hand to the camera | Scroll: flick your fingers up, like swiping a phone. Quick flick, slow return. Flick down to go back | Click: move your hand until a button lights up, then tap the air with your index finger. Or hold still on it until the ring fills | Zoom: quickly spread thumb and index finger to zoom in, quickly pinch them to zoom out | TURN OFF | BACK | HOME | − | + | Video stays on this device.",
+  "panel": "GESTURES | – | Show your hand to the camera | Scroll: flick your fingers up, like swiping a phone. Quick flick, slow return. Flick down to go back | Click: move your hand until a button lights up, then tap the air with your index finger. Or hold still on it until the ring fills | Zoom: quickly spread thumb and index finger apart to zoom in. Do it again to zoom back out | TURN OFF | BACK | HOME | − | + | Video stays on this device.",
   "preview": true,
   "videoSize": "640x480"
  },
  "errs": []
 }
-E2E_EXIT 0

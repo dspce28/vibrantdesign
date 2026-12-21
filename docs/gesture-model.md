@@ -8,8 +8,8 @@ The gesture copy (`/gesture/`, built with `NEXT_PUBLIC_GESTURES=1`) is driven li
 | Flick the fingers down | The same, back up the page |
 | Tap the air with a finger | A click on the control the pointer has lit up |
 | Hold the pointer still on a small button | A ring fills (1.6 s in all), then a click. The fallback for a tap that is not seen |
-| Quickly spread thumb and index finger | Zoom in one step (100, 150, 225, 300%) around the pointer |
-| Quickly pinch them together | Zoom out one step |
+| Quickly spread thumb and index finger | The page is magnified to 200% around the pointer |
+| The same again, on a magnified page | Back to 100% |
 
 A quick move counts and the slow return does not. That is what makes a flick repeatable: flick, bring the fingers back at ease, flick again.
 
@@ -74,6 +74,12 @@ The model gives an opinion thirty times a second; the decoder turns that into si
 
 Nothing fires in the first 4 frames after a hand comes into view: a hand being raised looks a lot like a flick up. A flick does not hold back the opposite flick, nor a zoom the opposite zoom; that was tried and only lost real gestures.
 
+### Zoom has no direction
+
+The decoder tells "zoom in" from "zoom out", but the site does not use the difference. A hand asked to zoom in spreads and, more often than not, closes again straight after; a hand asked to pinch opens first. So both events turn up for either request: of 60 recorded zoom-ins, 34 fired "in" alone and 10 "in, then out"; of 54 zoom-outs, 35 fired "out" alone and 8 "in, then out". Nothing in the movement says which of a pair was meant. The faster stroke names it in 6 of 18 pairs, the one the model is surer of in 13, the way the hand ends up in 11. Read as two directions, zoom did the right thing in about 6 recorded gestures in 10 and went the wrong way in a few.
+
+So `GestureShell.tsx` treats any zoom event as "switch": a page at 100% is magnified to 200% around the pointer, a magnified page goes back to 100%. Zoom events in the 1.5 s after one that counted are the same movement finishing and are ignored. `tools/gesture-model/eval/zoompolicy.ts` compares this with the alternatives (first event wins, second wins, and so on) and `zoomany.ts` scores it as the site applies it. The panel's − and + buttons step through 100, 150, 200 and 300% for anyone who wants another size.
+
 ## Pointer and pressing
 
 The pointer follows the knuckles, not a fingertip, inside an invisible box 2.8 palm sizes wide that maps onto the screen and is pushed along when the hand reaches past its edge. While a finger moves fast against the palm (a tap or a flick starting) the pointer is held, and when a gesture fires it is put back where the hand last rested, so the gesture does not drag it away.
@@ -82,22 +88,23 @@ A control within 56 px of the pointer lights up, and a tap presses it: in its mi
 
 ## What was measured
 
-On the 52 test recordings, through the same TypeScript the browser runs, with the tracker at a steady 30 frames a second. "Right" means the gesture fired once, the right way.
+On the 52 test recordings, through the same TypeScript the browser runs, with the tracker at a steady 30 frames a second. "Right" means the gesture fired once, the right way; for zoom, that the page's magnification switched once ("twice": it switched and switched back).
 
 | Gesture | Recorded | Right | Twice | Nothing | Wrong way |
 | --- | --- | --- | --- | --- | --- |
 | Flick up | 52 | 100% | 0% | 0% | 0% |
 | Flick down | 52 | 94% | 0% | 6% | 0% |
 | Tap, all kinds | 210 | 80% | 3% | 16% | 0% |
-| Zoom in | 60 | 58% | 7% | 33% | 2% |
-| Zoom out | 54 | 65% | 0% | 30% | 6% |
+| Zoom in | 60 | 82% | 2% | 17% | 0% |
+| Zoom out | 54 | 80% | 0% | 20% | 0% |
 
-- With a slow, uneven tracker at 15 frames a second: flick up 96%, flick down 88%, tap 75%.
+- With a slow, uneven tracker at 15 frames a second: flick up 96%, flick down 88%, tap 75%, zoom in 82%, zoom out 76%.
+- It holds down to 10 frames a second (flick up 96%, flick down 85%, tap 76%) and not below: at 8, flick up 81%, flick down 67% with another 13% firing twice, and twice as many stray taps.
 - A gesture repeated four times in a row: 94% of flicks up and 88% of flicks down fire. A flick the wrong way turned up once in about 50 series.
-- With no gesture being made (118 minutes, 68 of them pointing at things): a stray flick up every 17 minutes, a stray flick down every 100, a stray zoom every 17. Stray taps all came while the hand was pointing: 21 of them, one for every 3 minutes of pointing.
+- With no gesture being made (118 minutes, 68 of them pointing at things): a stray flick up every 17 minutes, a stray flick down every 100, a stray zoom every 24. Stray taps all came while the hand was pointing: 21 of them, one for every 3 minutes of pointing.
 - On a 1440×900 screen a tap made from a resting hand lands a median 11 px from where the pointer rested (15 taps). Most recorded taps are made on the move, and there the pointer is a median 74 px from where the tap began by the time it is recognised; lighting up the nearest control is what covers that. The resting pointer wobbles by about 4 px.
 
-In a real browser, fed with clips of recorded hands in real time (`tools/gesture-model/browser-test/`): one flick moved the page by the expected 720 px and four flicks by 2,880 (to within 2 px from run to run); zoom in and out stepped as they should; taps opened a project card and a 32×24 px navigation link; holding still on that link pressed it after 1.6 s; nothing was pressed when the pointer was only left near a button.
+In a real browser, fed with clips of recorded hands in real time (`tools/gesture-model/browser-test/`): one flick moved the page by the expected 720 px and four flicks by 2,880 (to within 2 px from run to run); a zoom gesture magnified the page to 200% and the next one put it back, also with clips in which both a zoom-in and a zoom-out event fire (the page switched once); the panel's buttons stepped 150, 200, 300% and back; taps opened a project card and a 32×24 px navigation link; holding still on that link pressed it after 1.6 s; nothing was pressed when the pointer was only left near a button.
 
 The raw output is in `tools/gesture-model/results/`.
 
@@ -105,7 +112,7 @@ The raw output is in `tools/gesture-model/results/`.
 
 ## Limits
 
-- Zoom is the weakest gesture. In the recordings, people making "zoom in" and "zoom out" often do the same thing, open the fingers and close them again, so the two cannot be told apart reliably. The panel's − and + buttons always work.
+- About 1 zoom in 5 is not seen, and a zoom gesture cannot choose how far to magnify: it is 200% or back. The panel's − and + buttons always work and give the steps in between.
 - A tap has to be a clear, full tap. Small finger wiggles are missed (the median missed tap moved the fingertip 0.54 palm sizes, the median caught one 1.29).
 - One hand at a time, and a camera that sees it: gestures made at the edge of the picture are cut off.
 - Gestures cannot click inside the embedded YouTube films and 360° tours; those are other sites' frames.

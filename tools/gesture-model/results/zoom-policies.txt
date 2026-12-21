@@ -1,0 +1,16 @@
+114 recorded zooms, tracker 30 fps, way-back window 45 frames
+plain
+  not zoomed    zoom in   right  60%  too far   7%  nothing  33%  wrong way   0%   |   zoom out  (nowhere to go)                                       
+  in between    zoom in   right  58%  too far   7%  nothing  33%  wrong way   2%   |   zoom out  right  65%  too far   0%  nothing  30%  wrong way   6%
+  fully zoomed  zoom in   (nowhere to go)                                          |   zoom out  right  80%  too far   0%  nothing  20%  wrong way   0%
+first wins
+  not zoomed    zoom in   right  73%  too far   8%  nothing  18%  wrong way   0%   |   zoom out  (nowhere to go)                                       
+  in between    zoom in   right  73%  too far   8%  nothing  15%  wrong way   3%   |   zoom out  right  65%  too far   0%  nothing  15%  wrong way  20%
+  fully zoomed  zoom in   (nowhere to go)                                          |   zoom out  right  65%  too far   0%  nothing  35%  wrong way   0%
+second wins
+  not zoomed    zoom in   right  60%  too far   7%  nothing  33%  wrong way   0%   |   zoom out  (nowhere to go)                                       
+  in between    zoom in   right  58%  too far   7%  nothing  18%  wrong way  17%   |   zoom out  right  80%  too far   0%  nothing  17%  wrong way   4%
+  fully zoomed  zoom in   (nowhere to go)                                          |   zoom out  right  80%  too far   0%  nothing  20%  wrong way   0%
+switch
+  not zoomed, asked to zoom in  right  85%  switched twice   0%  nothing  15%
+  zoomed, asked to zoom out     right  85%  switched twice   0%  nothing  15%

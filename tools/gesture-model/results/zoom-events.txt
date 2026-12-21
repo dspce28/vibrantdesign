@@ -1,0 +1,4 @@
+ZIN (60): I:34  IO:10  -:9  II:4  OIO:1  IOI:1  OI:1
+   segment length median 37 f (10-90%: 24..51); first zoom event 13 f after its start (10-90%: 7..24); gap between opposite events median 23 f (10-90%: 8..26, n=15)
+ZOT (54): O:35  IO:8  -:8  I:2  IOI:1
+   segment length median 39 f (10-90%: 26..53); first zoom event 18 f after its start (10-90%: 3..25); gap between opposite events median 22 f (10-90%: 17..38, n=10)

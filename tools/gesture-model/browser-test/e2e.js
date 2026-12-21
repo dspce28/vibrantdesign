@@ -82,11 +82,39 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
   }, clip('flick-down-x4-1'));
   await p.evaluate(() => away());
 
-  // ── zoom ──
-  out.zoomIn = await p.evaluate(async (c) => { const n = G.fired.length; await play(c); await sleep(700); return { fired: count(n), zoom: +G.view.z.toFixed(2), css: document.querySelector('iframe').style.transform }; }, clip('zoom-in-1'));
+  // ── zoom: a zoom gesture magnifies the page, the next one puts it back ──
+  const zoomWith = (name) => p.evaluate(async (c) => {
+    const n = G.fired.length, z0 = +G.view.z.toFixed(2);
+    await play(c); await sleep(900);
+    return { from: z0, fired: count(n), zoom: +G.view.z.toFixed(2), css: document.querySelector('iframe').style.transform };
+  }, clip(name));
+  // someone asked to zoom in
+  out.zoomIn = await zoomWith('zoom-in-1');
+  await p.screenshot({ path: SHOTS + 'zoomed-in.png' });
   await p.evaluate(() => away());
-  out.zoomOut = await p.evaluate(async (c) => { const n = G.fired.length; await play(c); await sleep(700); return { fired: count(n), zoom: +G.view.z.toFixed(2) }; }, clip('zoom-out-1'));
+  // someone asked to zoom out, on the magnified page
+  out.zoomBack = await zoomWith('zoom-out-1');
   await p.evaluate(() => away());
+  // a hand that spreads and closes again at once: both a zoom-in and a zoom-out are seen. The page must stay magnified.
+  out.zoomInAndBack = await zoomWith('zoom-in-and-back-1');
+  await p.evaluate(() => away());
+  // a hand asked to pinch that opens first: again both are seen. The magnified page must go back to 1, once.
+  out.zoomOutWithOpening = await zoomWith('zoom-out-with-opening-1');
+  await p.evaluate(() => away());
+  // the same spread twice: in, then back out
+  out.spreadOnce = await zoomWith('zoom-in-2');
+  await p.evaluate(() => away());
+  out.spreadAgain = await zoomWith('zoom-in-2');
+  await p.evaluate(() => away());
+  // the panel's buttons step 1 > 1.5 > 2 > 3 and back
+  out.zoomButtons = [];
+  for (const [label, times] of [['Zoom in', 3], ['Zoom out', 3]]) {
+    for (let k = 0; k < times; k++) {
+      await p.getByRole('button', { name: label, exact: true }).click();
+      await p.waitForTimeout(900);
+      out.zoomButtons.push(await p.evaluate(() => +G.view.z.toFixed(2)));
+    }
+  }
 
   // ── tap on a project card (a big control: pressed where the pointer is) ──
   const tapOn = async (name, pickTarget) => p.evaluate(async ({ c, pick }) => {

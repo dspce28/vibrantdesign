@@ -6,7 +6,7 @@ Nothing in this folder is part of the site. It is what made `public/models/air-g
 | --- | --- |
 | `train/` | Python: dataset to model file |
 | `eval/` | TypeScript: runs the site's own gesture code (`src/gesture/air/`) over the recordings and scores what would happen on screen |
-| `browser-test/` | Playwright test of the real page, fed with 15 short clips of recorded hands (`clips/`) |
+| `browser-test/` | Playwright test of the real page, fed with 17 short clips of recorded hands (`clips/`) |
 | `results/` | Output of the checks for the model that is shipped, and the two training logs |
 | `explore/` | One-off scripts written while looking at the data and chasing bugs. Kept as they were; not maintained |
 
@@ -65,7 +65,15 @@ Parity between training code and browser code, on one recording (pick any name f
 ./run.sh parity $M '1CM1_1_R_#220' /tmp/ref.f32     # worst difference should be around 1e-6
 ```
 
-Other scripts: `tapmiss.ts` (what missed taps look like), `zoompairs.ts` (zoom in followed by zoom out), `probe2.ts` (tracker noise on a resting hand; a clip replayed after a pause), `pick.ts` (cuts the clips for the browser test and keeps only those that behave). Arguments are in the first lines of each file. Several models can be averaged without exporting: `model=a.json,b.json`.
+Zoom is scored on its own, because the site does not read a direction from it (see "Zoom has no direction" in `docs/gesture-model.md`); the zoom rows of `outcome` show what the reader fires, not what the page does:
+
+```bash
+./run.sh zoomany model=$M on=none      # each recorded zoom: did the page's magnification switch once? and stray switches
+./run.sh zoomseq model=$M              # which zoom events fire for each recorded zoom, and in what order
+./run.sh zoompolicy model=$M w=45      # other ways of turning those events into zoom steps, side by side
+```
+
+Other scripts: `zoomstroke.ts` (can stroke speed, the model's confidence or the hand's end pose tell which of a zoom-in/zoom-out pair was meant? no), `tapmiss.ts` (what missed taps look like), `zoompairs.ts` (zoom in followed by zoom out), `probe2.ts` (tracker noise on a resting hand; a clip replayed after a pause), `pick.ts` (cuts the clips for the browser test and keeps only those that behave; `pairs=1` cuts the two clips in which both zoom events fire). Arguments are in the first lines of each file. Several models can be averaged without exporting: `model=a.json,b.json`.
 
 `results/` holds the output of these for the shipped model.
 
@@ -82,6 +90,6 @@ NEXT_PUBLIC_GESTURES=1 npx next start -p 3210
 node tools/gesture-model/browser-test/e2e.js http://localhost:3210
 ```
 
-It needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium` if it is not there). The page exposes a small test hook, `window.__vdGestures`, through which the test feeds recorded hand frames in real time, as the camera would deliver them. It checks single and repeated flicks both ways, zoom in and out, a tap on a large card and on a small link, hold-to-click, that nothing is pressed when the pointer is only left near a button, and that the camera starts (with Chromium's fake camera). Screenshots go to `browser-test/shots/`.
+It needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium` if it is not there). The page exposes a small test hook, `window.__vdGestures`, through which the test feeds recorded hand frames in real time, as the camera would deliver them. It checks single and repeated flicks both ways, zoom (in, back out, the page switching once when the clip holds both a zoom-in and a zoom-out event, the panel's buttons), a tap on a large card and on a small link, hold-to-click, that nothing is pressed when the pointer is only left near a button, and that the camera starts (with Chromium's fake camera). Screenshots go to `browser-test/shots/`.
 
 The clips are real hands from the test recordings, so the test cannot pass on movements nobody makes. It still is not a person at a webcam.

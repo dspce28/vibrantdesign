@@ -1,0 +1,4 @@
+52 recordings (test), tracker 30 fps, after a zoom counts the next 45 frames are ignored, a zoom up to 40 frames early belongs to the gesture
+each class on its own, 0.55 (as shipped)
+   zoom in  n=60: once  82%  twice   2%  nothing  17%   |   zoom out n=54: once  80%  twice   0%  nothing  20%
+   with no zoom being made: 5 in 118 min (0.042/min)  P2F:1 GRB:1 NOG:1 C2F:1 OP2:1

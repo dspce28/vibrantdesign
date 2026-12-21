@@ -1,6 +1,6 @@
 // Cuts short clips of real recorded hands out of the test set for the browser test:
 // each is replayed on its own through the engine first, and kept only if it does exactly what its label says.
-//   run.sh pick model=<json> out=<dir>
+//   run.sh pick model=<json> out=<dir> [pairs=1]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { manifest, load, CLASSES, ASPECT, FPS, SERIES, type Video } from './data';
 import type { Landmark } from '../../../src/gesture/types';
@@ -48,9 +48,25 @@ const want: Record<string, { cls: string[]; g: string; n: number }> = {
   tap: { cls: ['C1F'], g: 'tap', n: 3 },
 };
 const got: Record<string, number> = {};
+// with pairs=1, only the "both fire" zoom clips below are cut
+if (args.pairs) for (const k of Object.keys(want)) delete want[k];
+// a zoom where the hand opens and closes fast enough for both a zoom-in and a zoom-out to fire: once from
+// someone asked to zoom in (the closing is the way back), once from someone asked to zoom out (the opening
+// is getting ready)
+const pairs: Record<string, string> = { ZIN: 'zoom-in-and-back', ZOT: 'zoom-out-with-opening' };
 for (const v of vids) {
   const data = load(v);
   for (const [c, s, e] of v.segments) {
+    const pname = pairs[CLASSES[c]];
+    if (pname && !got[pname]) {
+      const a = Math.max(0, s - 50), b = Math.min(data.length - 1, e + 30);
+      const clip = data.slice(a, b + 1);
+      const r = replay(clip);
+      if (clip.filter((x) => !x).length <= 2 && r.ev.length === 2 && r.ev[0].g === 'zoom-in' && r.ev[1].g === 'zoom-out' && r.ev[1].f - r.ev[0].f <= 40) {
+        save(`${pname}-1`, clip, { video: v.video, expect: ['zoom-in', 'zoom-out'], firesAt: r.ev.map((x) => x.f) });
+        got[pname] = 1;
+      }
+    }
     for (const [name, w] of Object.entries(want)) {
       if (!w.cls.includes(CLASSES[c]) || (got[name] ?? 0) >= w.n) continue;
       const a = Math.max(0, s - 50), b = Math.min(data.length - 1, e + 30);
@@ -69,6 +85,7 @@ for (const v of vids) {
   }
 }
 // a run of four flicks one after another, as when scrolling a feed
+if (args.pairs) process.exit(0);
 const meta = JSON.parse(readFileSync(`${SERIES}/meta.json`, 'utf8')) as { file: string; frames: number; gesture: string; pause: number; start: number; end: number; stamps: number[] }[];
 for (const g of ['flick-up', 'flick-down']) {
   let n = 0;

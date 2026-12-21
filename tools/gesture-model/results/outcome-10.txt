@@ -1,0 +1,15 @@
+52 recordings (test), 118 min, tracker 10 fps, zoom policy plain
+  flick up         n= 52  right  96%  twice   0%  nothing   4%  wrong way   0%   other gestures fired inside: 0
+  flick down       n= 52  right  85%  twice   2%  nothing  13%  wrong way   0%   other gestures fired inside: 1
+  tap (1 finger)   n= 54  right  70%  twice   0%  nothing  30%  wrong way   0%   other gestures fired inside: 0
+  tap (2 fingers)  n= 49  right  80%  twice   0%  nothing  20%  wrong way   0%   other gestures fired inside: 1
+  double tap       n=107  right  78%  twice   6%  nothing  17%  wrong way   0%   other gestures fired inside: 4
+  all taps         n=210  right  76%  twice   3%  nothing  21%  wrong way   0%   other gestures fired inside: 5
+  zoom in          n= 60  right  63%  twice   3%  nothing  32%  wrong way   2%   other gestures fired inside: 1
+  zoom out         n= 54  right  65%  twice   0%  nothing  31%  wrong way   4%   other gestures fired inside: 0
+  with no gesture being made: flick-up 0.03/min  flick-down 0.03/min  tap 0.13/min  zoom-in 0.01/min  zoom-out 0.03/min
+    while: tap in P2F:11  tap in P1F:4  flick-up in OP2:2  zoom-out in P2F:1  zoom-in in TLT:1  zoom-out in GRB:1  flick-down in P2F:1  flick-up in NOG:1  flick-down in TRT:1  zoom-out in NOG:1  flick-down in TLT:1
+  minutes of: pointing 1 finger 33.7, pointing 2 fingers 34.3, nothing 36.2
+  real taps                  n=172: hand had rested within 300 ms 23%, 500 ms 40%, 700 ms 46%, 900 ms 51%, 1500 ms 63%
+  stray taps                 n= 15: hand had rested within 300 ms 53%, 500 ms 87%, 700 ms 87%, 900 ms 87%, 1500 ms 87%
+  stray taps while pointing  n= 15: hand had rested within 300 ms 53%, 500 ms 87%, 700 ms 87%, 900 ms 87%, 1500 ms 87%
