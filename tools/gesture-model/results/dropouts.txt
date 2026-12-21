@@ -1,0 +1,31 @@
+What a tracker that loses the hand does to the reader. Made with outcome.ts on the 52 test recordings (118 min):
+while no gesture is being made the hand is taken away for some frames and put back, every 90 frames (every 150 for the long one).
+Without any of that, with no gesture being made: flick-up 0.06/min  flick-down 0.01/min  tap 0.18/min  zoom-in 0.03/min  zoom-out 0.03/min
+
+run.sh outcome model=... blink=5
+  flick up         n= 52  right 100%  twice   0%  nothing   0%  wrong way   0%   other gestures fired inside: 0
+  flick down       n= 52  right  94%  twice   0%  nothing   6%  wrong way   0%   other gestures fired inside: 1
+  all taps         n=210  right  80%  twice   3%  nothing  16%  wrong way   0%   other gestures fired inside: 4
+  with no gesture being made: flick-up 0.07/min  flick-down 0.02/min  tap 0.19/min  zoom-in 0.05/min  zoom-out 0.04/min
+  the tracker lost the hand 814 times for 5 frames while no gesture was being made; gestures that fired during one or in the second after: {"tap":6,"zoom-in":2,"flick-down":1,"zoom-out":2,"flick-up":1}
+
+run.sh outcome model=... blink=8
+  flick up         n= 52  right 100%  twice   0%  nothing   0%  wrong way   0%   other gestures fired inside: 0
+  flick down       n= 52  right  94%  twice   0%  nothing   6%  wrong way   0%   other gestures fired inside: 1
+  all taps         n=210  right  80%  twice   3%  nothing  16%  wrong way   0%   other gestures fired inside: 3
+  with no gesture being made: flick-up 0.08/min  flick-down 0.02/min  tap 0.21/min  zoom-in 0.07/min  zoom-out 0.05/min
+  the tracker lost the hand 784 times for 8 frames while no gesture was being made; gestures that fired during one or in the second after: {"flick-up":2,"zoom-out":3,"zoom-in":4,"tap":8,"flick-down":1}
+
+run.sh outcome model=... blink=12
+  flick up         n= 52  right 100%  twice   0%  nothing   0%  wrong way   0%   other gestures fired inside: 0
+  flick down       n= 52  right  94%  twice   0%  nothing   6%  wrong way   0%   other gestures fired inside: 1
+  all taps         n=210  right  80%  twice   3%  nothing  16%  wrong way   0%   other gestures fired inside: 3
+  with no gesture being made: flick-up 0.09/min  flick-down 0.01/min  tap 0.20/min  zoom-in 0.07/min  zoom-out 0.05/min
+  the tracker lost the hand 755 times for 12 frames while no gesture was being made; gestures that fired during one or in the second after: {"flick-up":5,"zoom-out":3,"zoom-in":4,"tap":7}
+
+run.sh outcome model=... blink=45 every=150
+  flick up         n= 52  right 100%  twice   0%  nothing   0%  wrong way   0%   other gestures fired inside: 0
+  flick down       n= 52  right  94%  twice   0%  nothing   6%  wrong way   0%   other gestures fired inside: 1
+  all taps         n=210  right  80%  twice   3%  nothing  16%  wrong way   0%   other gestures fired inside: 3
+  with no gesture being made: flick-up 0.05/min  flick-down 0.01/min  tap 0.17/min  zoom-in 0.04/min  zoom-out 0.03/min
+  the tracker lost the hand 326 times for 45 frames while no gesture was being made; gestures that fired during one or in the second after: {"zoom-in":1,"tap":3}

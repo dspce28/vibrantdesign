@@ -1,11 +1,12 @@
+{
  "demos": [
   {
    "size": "56x56",
-   "inked": 212
+   "inked": 222
   },
   {
    "size": "56x56",
-   "inked": 214
+   "inked": 212
   },
   {
    "size": "56x56",
@@ -16,7 +17,7 @@
   "fired": [
    "flick-up"
   ],
-  "moved": 721,
+  "moved": 716,
   "expected": 720
  },
  "flickUpX4": {
@@ -26,16 +27,16 @@
    "flick-up",
    "flick-up"
   ],
-  "moved": 2881,
+  "moved": 2883,
   "expected": 2880,
-  "every250ms": "0 0 0 0 0 0 0 408 593 674 703 911 1237 1367 1410 1429 1752 2003 2101 2136 2154 2567 2770 2837 2866 2877 2881 2881 2881 2881 2881 2881 2881 2881",
+  "every250ms": "0 0 0 0 0 0 0 426 606 676 699 873 1249 1363 1406 1427 1665 1945 2088 2132 2152 2604 2778 2844 2869 2879 2883 2883 2883 2883 2883 2883 2883 2883",
   "limit": 13438
  },
  "flickDown": {
   "fired": [
    "flick-down"
   ],
-  "moved": -717
+  "moved": -718
  },
  "flickDownX4": {
   "fired": [
@@ -45,7 +46,7 @@
    "flick-down"
   ],
   "moved": -2877,
-  "nowAt": 8
+  "nowAt": 4
  },
  "zoomIn": {
   "from": 1,
@@ -53,7 +54,7 @@
    "zoom-in"
   ],
   "zoom": 2,
-  "css": "translate(-1223.62px, -517.89px) scale(2)"
+  "css": "translate(-1108.4px, -674.8px) scale(2)"
  },
  "zoomBack": {
   "from": 2,
@@ -70,7 +71,7 @@
    "zoom-out"
   ],
   "zoom": 2,
-  "css": "translate(-1329.72px, -683.7px) scale(2)"
+  "css": "translate(-1329.87px, -558.36px) scale(2)"
  },
  "zoomOutWithOpening": {
   "from": 2,
@@ -87,7 +88,7 @@
    "zoom-in"
   ],
   "zoom": 2,
-  "css": "translate(-1313.16px, -893.79px) scale(2)"
+  "css": "translate(-1359.36px, -538.72px) scale(2)"
  },
  "spreadAgain": {
   "from": 2,
@@ -132,11 +133,11 @@
   "pointerOff": 6,
   "lit": false,
   "ringShown": true,
-  "drift": 6,
+  "drift": 7,
   "fired": [
    "hold"
   ],
-  "afterMs": 1522,
+  "afterMs": 1552,
   "went": "/projects/",
   "from": "/"
  },
@@ -144,12 +145,12 @@
   "target": "/projects/",
   "size": "32x24",
   "steps": 0,
-  "pointerOff": 1,
+  "pointerOff": 0,
   "lit": false,
   "ringShown": false,
   "drift": 1,
   "fired": [],
-  "afterMs": 3519,
+  "afterMs": 3512,
   "went": "/",
   "from": "/"
  },
@@ -164,25 +165,97 @@
   "fired": [
    "hold"
   ],
-  "afterMs": 2369,
+  "afterMs": 2353,
   "went": "/project/sodexo-noida/",
   "from": "/projects/"
  },
- "restAfterFlick": {
-  "fired": [
-   "flick-up"
-  ],
-  "scrolled": 720,
-  "pointerMovedWithReturn": 480,
-  "under": "/project/capital-house/",
-  "underSize": "427x533",
-  "went": "/projects/",
-  "from": "/projects/"
+ "flickAndBack": {
+  "atOnce": {
+   "fired": [
+    "flick-up"
+   ],
+   "scrolled": 719,
+   "thrownPalmSizes": 0.96,
+   "pointerOffWhenBack": 1,
+   "pointerOffAtRest": 1,
+   "thenFollowsBy": 176,
+   "went": "/projects/",
+   "from": "/projects/"
+  },
+  "afterALook": {
+   "fired": [
+    "flick-up"
+   ],
+   "scrolled": 718,
+   "thrownPalmSizes": 0.96,
+   "pointerOffWhenBack": 2,
+   "pointerOffAtRest": 1,
+   "thenFollowsBy": 175,
+   "went": "/projects/",
+   "from": "/projects/"
+  },
+  "afterALongLook": {
+   "fired": [
+    "flick-up"
+   ],
+   "scrolled": 716,
+   "thrownPalmSizes": 0.96,
+   "pointerOffWhenBack": 0,
+   "pointerOffAtRest": 2,
+   "thenFollowsBy": 176,
+   "went": "/projects/",
+   "from": "/projects/"
+  },
+  "staysThere": {
+   "fired": [
+    "flick-up"
+   ],
+   "scrolled": 720,
+   "thrownPalmSizes": 0.96,
+   "pointerOffWhenBack": 2,
+   "pointerOffAtRest": 2,
+   "thenFollowsBy": 178,
+   "went": "/projects/",
+   "from": "/projects/"
+  },
+  "downAfterALook": {
+   "fired": [
+    "flick-down"
+   ],
+   "scrolled": -717,
+   "thrownPalmSizes": 0.82,
+   "pointerOffWhenBack": 6,
+   "pointerOffAtRest": 1,
+   "thenFollowsBy": 199,
+   "went": "/projects/",
+   "from": "/projects/"
+  }
  },
+ "report": [
+  "Vibrant Designs gestures, build local",
+  "camera 0x0, no picture analysed yet, screen 1440x900",
+  "hand in view 89% of 12 s, palm 25% of the picture's height, lost for a moment 1\u00d7 (0\u00d7 for over 0.13 s)",
+  "scroll: 0 up and 2 down recognised, 0 nearly",
+  "click: 0 pokes recognised, 0 nearly; 0 by holding still",
+  "zoom: 0 recognised, 0 nearly"
+ ],
  "camera": {
-  "panel": "GESTURES | – | Show your hand to the camera | Scroll: flick your fingers up, then let them come back slowly. Flick down to go back | Click: light up a button with your hand, then poke: index finger out and back. Or hold still until the ring fills | Zoom: snap thumb and index finger apart. Do it again to zoom back out | TURN OFF | BACK | HOME | − | + | Video stays on this device.",
+  "panel": "GESTURES | \u2013 | Show your hand to the camera | Hand tracking is slow on this device (7 a second), so quick gestures can be missed. Closing other tabs and brighter light both help. | Scroll: flick your fingers up, then let them come back slowly. Flick down to go back | Click: light up a button with your hand, then poke: index finger out and back. Or hold still until the ring fills | Zoom: snap thumb and index finger apart. Do it again to zoom back out | TURN OFF | BACK | HOME | \u2212 | + | Video stays on this device. Tracking 7 times a second. | Not responding? Copy a report",
   "preview": true,
-  "videoSize": "640x480"
+  "videoSize": "640x480",
+  "tracking": "Tracking 7 times a second",
+  "trackingAfterMs": 4219
+ },
+ "reportCopied": {
+  "label": "Report copied",
+  "clipboard": [
+   "Vibrant Designs gestures, build local",
+   "camera 640x480, tracking 7 a second on GPU (174 ms a picture), screen 1440x900",
+   "no hand seen in 5 s",
+   "scroll: 0 up and 0 down recognised, 0 nearly",
+   "click: 0 pokes recognised, 0 nearly; 0 by holding still",
+   "zoom: 0 recognised, 0 nearly"
+  ]
  },
  "errs": []
 }

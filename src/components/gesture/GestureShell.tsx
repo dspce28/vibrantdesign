@@ -141,22 +141,35 @@ export default function GestureShell() {
 
     // A count of what happened, for when something does not respond: what was recognised, and what the
     // model half saw (its level for a gesture rose past 0.2 and fell again without anything firing).
+    // Also how often the tracker lost the hand and found it again within 0.6 s (`lost`), and how many of
+    // those gaps were too long for the reader to bridge (`lostLong`): a tracker that keeps blinking is
+    // the first thing to rule out.
     const fresh = () => ({
       since: performance.now(),
       frames: 0,
       hand: 0,
       palm: 0,
+      had: false,
+      lastHand: 0,
+      lost: 0,
+      lostLong: 0,
       fired: { "flick-up": 0, "flick-down": 0, tap: 0, "zoom-in": 0, "zoom-out": 0, hold: 0 } as Record<AirGesture | "hold", number>,
       near: { flick: [], tap: [], zoom: [] } as Record<Kind, number[]>,
       bump: { flick: { peak: 0, hit: false }, tap: { peak: 0, hit: false }, zoom: { peak: 0, hit: false } } as Record<Kind, { peak: number; hit: boolean }>,
     });
     let diag = fresh();
-    const note = (landmarks: Landmark[] | null, any: boolean) => {
+    const note = (landmarks: Landmark[] | null, t: number, any: boolean) => {
       diag.frames++;
       if (landmarks) {
+        if (!diag.had && diag.hand > 0 && t - diag.lastHand < 600) {
+          diag.lost++;
+          if (t - diag.lastHand > 140) diag.lostLong++;
+        }
+        diag.had = true;
+        diag.lastHand = t;
         diag.hand++;
         diag.palm += Math.max(Math.hypot((landmarks[0].x - landmarks[9].x) * aspect, landmarks[0].y - landmarks[9].y), 1.3 * Math.hypot((landmarks[5].x - landmarks[17].x) * aspect, landmarks[5].y - landmarks[17].y));
-      }
+      } else diag.had = false;
       const lv = engine?.levels;
       if (!lv) return;
       const now: Record<Kind, number> = { flick: Math.max(lv["flick-up"], lv["flick-down"]), tap: lv.tap, zoom: Math.max(lv["zoom-in"], lv["zoom-out"]) };
@@ -181,7 +194,7 @@ export default function GestureShell() {
         `Vibrant Designs gestures, build ${BUILD}`,
         `camera ${v?.videoWidth ?? 0}x${v?.videoHeight ?? 0}, ${tracking}, screen ${innerWidth}x${innerHeight}`,
         diag.hand
-          ? `hand in view ${Math.round((100 * diag.hand) / diag.frames)}% of ${secs} s, palm ${Math.round((100 * diag.palm) / diag.hand)}% of the picture's height`
+          ? `hand in view ${Math.round((100 * diag.hand) / diag.frames)}% of ${secs} s, palm ${Math.round((100 * diag.palm) / diag.hand)}% of the picture's height, lost for a moment ${diag.lost}× (${diag.lostLong}× for over 0.13 s)`
           : `no hand seen in ${secs} s`,
         `scroll: ${f["flick-up"]} up and ${f["flick-down"]} down recognised${nearly("flick")}`,
         `click: ${f.tap} pokes recognised${nearly("tap")}; ${f.hold} by holding still`,
@@ -451,7 +464,7 @@ export default function GestureShell() {
         pointer.update(landmarks, t, aspect, innerWidth, innerHeight, engine ? engine.shapeSpeed : 0);
         handAt = performance.now();
       } else pointer.release();
-      note(landmarks, events.length > 0);
+      note(landmarks, t, events.length > 0);
       for (const e of events) act(e.gesture, t);
     };
 

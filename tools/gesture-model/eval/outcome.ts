@@ -1,5 +1,5 @@
 // What actually happens on screen for each recorded gesture: did the page move the right way, once?
-//   run.sh outcome model=<json>[,<json>...] [fps=30] [rules='{"tap":{"on":0.4}}'] [zoom=plain|fix] [split=test]
+//   run.sh outcome model=<json>[,<json>...] [fps=30] [rules='{"tap":{"on":0.4}}'] [zoom=plain|fix] [split=test] [blink=8 [every=90]]
 import { readFileSync } from 'node:fs';
 import { manifest, load, labels, CLASSES, ASPECT, FPS } from './data';
 import type { Landmark } from '../../../src/gesture/types';
@@ -79,17 +79,25 @@ const KIND: Record<string, { fam: AirGesture[]; want: number } | undefined> = {
   '2C2': { fam: ['tap'], want: 1 },
 };
 const out: Record<string, { n: number; right: number; over: number; nothing: number; wrong: number; other: number }> = {};
+const afterBlink: Record<string, number> = {};
 const stray: Record<AirGesture, number> = { 'flick-up': 0, 'flick-down': 0, tap: 0, 'zoom-in': 0, 'zoom-out': 0 };
 const strayBy: Record<string, number> = {};
 let mins = 0;
 const bg: Record<string, number> = {};
 const restTrue: number[] = [], restStray: number[] = [], restStrayPoint: number[] = [];
 const vids = manifest().filter((v) => split === 'all' || v.split === split);
+const blinks: { v: string; f: number }[] = [];
 for (const v of vids) {
   const data = load(v);
   const lab = labels(v);
   mins += v.frames / FPS / 60;
   for (let i = 0; i < lab.length; i++) bg[CLASSES[lab[i]]] = (bg[CLASSES[lab[i]]] ?? 0) + 1 / FPS / 60;
+  // blink=K: the tracker loses a hand that is not making a gesture for K frames, every `every` frames (90 unless given)
+  if (args.blink) {
+    const K = Number(args.blink), N = Number(args.every ?? 90);
+    const quiet = (i: number) => { for (let j = Math.max(0, i - 25); j <= Math.min(lab.length - 1, i + K + 25); j++) if (KIND[CLASSES[lab[j]]] || !data[j]) return false; return true; };
+    for (let i = 40; i + K + 40 < data.length; i += N) if (quiet(i)) { for (let j = i; j < i + K; j++) data[j] = null; blinks.push({ v: v.video, f: i + K }); }
+  }
   const ev = run(data);
   const used = ev.map(() => false);
   for (const [c, s, e] of v.segments) {
@@ -119,6 +127,7 @@ for (const v of vids) {
   }
   ev.forEach((x, i) => {
     if (used[i]) return;
+    if (args.blink && blinks.some((b) => b.v === v.video && x.f >= b.f - Number(args.blink) && x.f <= b.f + 30)) afterBlink[x.g] = (afterBlink[x.g] ?? 0) + 1;
     stray[x.g]++;
     if (x.g === 'tap') { restStray.push(x.rest); if (['P1F', 'P2F'].includes(CLASSES[lab[Math.min(x.f, lab.length - 1)]])) restStrayPoint.push(x.rest); }
     const key = `${x.g}|${CLASSES[lab[Math.min(x.f, lab.length - 1)]]}`;
@@ -140,3 +149,5 @@ const share = (a: number[], ms: number) => `${((100 * a.filter((x) => x <= ms).l
 console.log(`  minutes of: pointing 1 finger ${bg.P1F.toFixed(1)}, pointing 2 fingers ${bg.P2F.toFixed(1)}, nothing ${bg.NOG.toFixed(1)}`);
 for (const [n, a] of [['real taps', restTrue], ['stray taps', restStray], ['stray taps while pointing', restStrayPoint]] as [string, number[]][])
   console.log(`  ${n.padEnd(26)} n=${String(a.length).padStart(3)}: hand had rested within 300 ms ${share(a, 300)}, 500 ms ${share(a, 500)}, 700 ms ${share(a, 700)}, 900 ms ${share(a, 900)}, 1500 ms ${share(a, 1500)}`);
+
+if (args.blink) console.log(`  the tracker lost the hand ${blinks.length} times for ${args.blink} frames while no gesture was being made; gestures that fired during one or in the second after: ${JSON.stringify(afterBlink)}`);

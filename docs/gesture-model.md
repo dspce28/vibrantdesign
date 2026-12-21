@@ -6,12 +6,16 @@ The gesture copy (`/gesture/`, built with `NEXT_PUBLIC_GESTURES=1`) is driven li
 | --- | --- |
 | Flick the fingers up | The page moves on by 0.8 of a screen and glides to a stop. Flicks add up |
 | Flick the fingers down | The same, back up the page |
-| Tap the air with a finger | A click on the control the pointer has lit up |
-| Hold the pointer still on a small button | A ring fills (1.6 s in all), then a click. The fallback for a tap that is not seen |
+| Poke with the index finger: out and back | A click on the control the pointer has lit up |
+| Hold the pointer still on a control | A ring fills, then a click: 1.6 s in all on a small control, 2.4 s on a large one such as a project card. The sure way when a poke is not seen |
 | Quickly spread thumb and index finger | The page is magnified to 200% around the pointer |
 | The same again, on a magnified page | Back to 100% |
 
 A quick move counts and the slow return does not. That is what makes a flick repeatable: flick, bring the fingers back at ease, flick again.
+
+The panel shows each gesture as a small looping picture of a hand, because words do not say how quick or how big a movement has to be. The three pictures are real gestures from the test recordings, ones the reader recognises (`src/gesture/air/demos.ts`, cut and checked by `tools/gesture-model/eval/demos.ts`). Under them a bar shows, live, how strongly the model sees that gesture.
+
+The panel also has a "Copy a report" link for when something does not respond. It puts a few lines on the clipboard: the build, how fast the tracker runs, how much of the time a hand was in view and how large, how often the tracker lost it for a moment, how many gestures were recognised, and how many the model half saw (its level rose past 0.2 and fell again without anything firing). No picture and no hand positions are in it.
 
 ## The parts
 
@@ -82,9 +86,18 @@ So `GestureShell.tsx` treats any zoom event as "switch": a page at 100% is magni
 
 ## Pointer and pressing
 
-The pointer follows the knuckles, not a fingertip, inside an invisible box 2.8 palm sizes wide that maps onto the screen and is pushed along when the hand reaches past its edge. While a finger moves fast against the palm (a tap or a flick starting) the pointer is held, and when a gesture fires it is put back where the hand last rested, so the gesture does not drag it away.
+The pointer follows the knuckles, not a fingertip, inside an invisible box 2.8 palm sizes wide that maps onto the screen and is pushed along when the hand reaches past its edge. While a finger moves fast against the palm (a poke or a flick starting) the pointer is held, and when a gesture fires it is put back where the hand last rested, so the gesture does not drag it away.
 
-A control within 56 px of the pointer lights up, and a tap presses it: in its middle if it is no larger than 460×240 px, otherwise where the pointer is. Holding still presses only small controls, and only when the pointer was brought there (at least 90 px of travel in the 1.5 s before); a pointer merely left near a button presses nothing.
+A flick throws the whole hand, by about a palm size (on the recordings the knuckles end up a median 1.1 palm sizes away for a flick up and 1.3 for a flick down), and the hand comes back in its own time: at once, or after a look at the page. None of that is pointing. So after a flick:
+
+- the pointer waits until the hand has stopped once (it has stayed within 0.08 palm sizes for 150 ms), for 450 ms at least and 1.2 s at most;
+- the box keeps account of how far it went along with the throw, and for the next 4 s it comes back with the hand when the hand comes back that way. It follows the furthest the hand has come back so far and no more, so a hand that trembles, or goes further out and returns, is given nothing twice, and one that has come all the way back has been given everything.
+
+Thrown out and brought back, the hand ends where it began and so does the pointer. Movement in any other direction steers the pointer as usual.
+
+A control within 56 px of the pointer lights up, and a poke presses it: in its middle if it is no larger than 460×240 px, otherwise where the pointer is.
+
+Holding still presses too. The pointer has to be brought to the control (at least 90 px of travel in the 1.5 s before) and then kept within 40 px: after 0.6 s a ring starts to fill, and a second later the control is pressed. A large control such as a project card takes 1 s and 1.4 s instead, and is not pressed this way while the page is magnified or when it covers most of the screen. Two things do not count as bringing the pointer anywhere: what the hand does before it has stopped once after coming into view or making a gesture, and a pointer that was merely left on a button. After a press the pointer has to move 70 px away before holding still presses again.
 
 ## What was measured
 
@@ -102,9 +115,27 @@ On the 52 test recordings, through the same TypeScript the browser runs, with th
 - It holds down to 10 frames a second (flick up 96%, flick down 85%, tap 76%) and not below: at 8, flick up 81%, flick down 67% with another 13% firing twice, and twice as many stray taps.
 - A gesture repeated four times in a row: 94% of flicks up and 88% of flicks down fire. A flick the wrong way turned up once in about 50 series.
 - With no gesture being made (118 minutes, 68 of them pointing at things): a stray flick up every 17 minutes, a stray flick down every 100, a stray zoom every 24. Stray taps all came while the hand was pointing: 21 of them, one for every 3 minutes of pointing.
-- On a 1440×900 screen a tap made from a resting hand lands a median 11 px from where the pointer rested (15 taps). Most recorded taps are made on the move, and there the pointer is a median 74 px from where the tap began by the time it is recognised; lighting up the nearest control is what covers that. The resting pointer wobbles by about 4 px.
+- A tracker that keeps losing the hand adds a few. With the hand taken away for 5, 8 or 12 frames and put back, about 800 times over the parts of the recordings where no gesture is made, 8, 14 and 14 more gestures fired than without: one for every 55 to 100 such gaps, taps and zooms mostly. A hand that leaves for 1.5 s: 4 gestures in 326 times. Holding gestures back while no hand is in view was tried and dropped; it took away one of those four and lost a real flick down (`results/dropouts.txt`).
+- On a 1440×900 screen a tap made from a resting hand lands a median 10 px from where the pointer rested (15 taps). Most recorded taps are made on the move, and there the pointer is a median 74 px from where the tap began by the time it is recognised; lighting up the nearest control is what covers that. The resting pointer wobbles by about 4 px.
+- The recordings cannot say what the pointer does when a hand comes back after a flick: the people in them went straight on to the next thing, and a second after a flick their hands were still a median 0.6 to 0.8 palm sizes from where they had been (`flickrest.ts`). That part was checked with a made-up way back, see the browser test below.
 
-In a real browser, fed with clips of recorded hands in real time (`tools/gesture-model/browser-test/`): one flick moved the page by the expected 720 px and four flicks by 2,880 (to within 2 px from run to run); a zoom gesture magnified the page to 200% and the next one put it back, also with clips in which both a zoom-in and a zoom-out event fire (the page switched once); the panel's buttons stepped 150, 200, 300% and back; taps opened a project card and a 32×24 px navigation link; holding still on that link pressed it after 1.6 s; nothing was pressed when the pointer was only left near a button.
+### Which clicks are seen
+
+The recorded clicks were made by people in their own ways, and the reader does not see every way equally well. Sorted by what the index finger does (how far its tip is from its knuckle before, during and after; `tools/gesture-model/eval/taptypes.ts`, output in `results/tap-kinds.txt`):
+
+| Kind of click | Share of the 210 recorded | Seen |
+| --- | --- | --- |
+| Poke: the finger is curled, shoots out and curls back | 48% | 98% |
+| Dip: the finger is out, bends and comes back | 29% | 80% |
+| Stretch: the finger is out and reaches further | 3% (6 clicks) | 100% |
+| Hardly moves: a nudge of the hand, the finger stays as it is | 10% | 32% |
+| The hand was not in view just before | 10% | 75% |
+
+Which kind someone makes is a habit. People who poke were seen 88 to 100% of the time; one person, whose clicks hardly move the finger, 25%. That is why the panel shows a poke as a moving picture and says "index finger out and back", and why holding still presses anything.
+
+In a real browser, fed with clips of recorded hands in real time (`tools/gesture-model/browser-test/`): one flick moved the page by 715 to 721 px in the runs made (720 is meant) and four flicks by 2,877 to 2,885 (2,880); a zoom gesture magnified the page to 200% and the next one put it back, also with clips in which both a zoom-in and a zoom-out event fire (the page switched once); the panel's buttons stepped 150, 200, 300% and back; taps opened a project card and a 32×24 px navigation link; holding still pressed that link after 1.5 s and a project card after 2.4 s; nothing was pressed when the pointer was only left on a button. With Chromium's test camera in place of a webcam, pictures reached the hand tracker and came back (7 a second on the test machine, which has no graphics chip), and the report was copied to the clipboard.
+
+The same test checks the pointer through a flick. A recorded flick up (the hand is thrown 0.96 palm sizes) is followed by a made-up way back, the recorded hand moved evenly to where it had rested: at once, after 0.7 s, or after 1.8 s; a recorded flick down (0.82 palm sizes) the same way after 0.7 s. The pointer was on a project card each time; it ended 1 to 2 px from where it had been, the card that had scrolled under it was not pressed, and it followed the hand as usual afterwards. With the hand left where the flick threw it, the pointer stayed within 2 px. Before this was built, the same recorded flick up left the pointer 480 px away.
 
 The raw output is in `tools/gesture-model/results/`.
 
@@ -113,8 +144,11 @@ The raw output is in `tools/gesture-model/results/`.
 ## Limits
 
 - About 1 zoom in 5 is not seen, and a zoom gesture cannot choose how far to magnify: it is 200% or back. The panel's − and + buttons always work and give the steps in between.
-- A tap has to be a clear, full tap. Small finger wiggles are missed (the median missed tap moved the fingertip 0.54 palm sizes, the median caught one 1.29).
+- A click has to be a clear poke of the index finger. Clicks made by nudging the hand are mostly missed, and small finger wiggles too (the median missed tap moved the fingertip 0.54 palm sizes, the median caught one 1.29). Holding still is what is left for them.
+- Holding still presses whatever the pointer was brought to. A pointer moved onto a project card and parked there opens it after 2.4 s; the filling ring shows it coming, and moving away cancels it.
+- For 4 s after a flick, moving the hand back the way it was thrown does not move the pointer until the hand is back where it was. Someone who flicks up, keeps the hand up and then reaches for something lower has to bring the hand down first.
 - One hand at a time, and a camera that sees it: gestures made at the edge of the picture are cut off.
+- A hand that is lowered out of the picture while it is starting a gesture can complete it. The reader was taught that a hand which vanishes in mid-gesture has moved too fast to be seen. In the browser test a hand held still four frames before a recorded flick down fires, and then taken away, fired that flick.
 - Gestures cannot click inside the embedded YouTube films and 360° tours; those are other sites' frames.
 
 ## Credits

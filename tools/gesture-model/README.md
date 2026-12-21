@@ -53,7 +53,10 @@ M=$(cd ../../.. && pwd)/public/models/air-gestures.json
 
 ./run.sh outcome model=$M              # each recorded gesture: did the page move once, the right way? and strays per minute
 ./run.sh outcome model=$M fps=15       # the same with a slow, uneven tracker
-./run.sh pointer-eval model=$M         # where taps land, wobble, how often the pointer is held
+./run.sh outcome model=$M blink=8      # the same with the tracker losing the hand for 8 frames every 3 s while no gesture is made
+./run.sh pointer-eval model=$M         # where taps land, wobble, how often the pointer is held (settle=0: the pointer as it was before it waited for the hand after a flick)
+./run.sh taptypes model=$M             # the recorded clicks sorted by what the finger does, and how many of each kind are seen
+./run.sh flickrest model=$M            # after a flick: how far the hand was thrown, when it stops, whether it comes back
 (cd ../train && python3 -I make_series.py)   # once: recordings with a flick or zoom repeated four times
 ./run.sh air-eval model=$M series=1    # do all four repeats fire, and nothing else?
 ```
@@ -73,7 +76,7 @@ Zoom is scored on its own, because the site does not read a direction from it (s
 ./run.sh zoompolicy model=$M w=45      # other ways of turning those events into zoom steps, side by side
 ```
 
-Other scripts: `zoomstroke.ts` (can stroke speed, the model's confidence or the hand's end pose tell which of a zoom-in/zoom-out pair was meant? no), `tapmiss.ts` (what missed taps look like), `zoompairs.ts` (zoom in followed by zoom out), `probe2.ts` (tracker noise on a resting hand; a clip replayed after a pause), `pick.ts` (cuts the clips for the browser test and keeps only those that behave; `pairs=1` cuts the two clips in which both zoom events fire). Arguments are in the first lines of each file. Several models can be averaged without exporting: `model=a.json,b.json`.
+Other scripts: `zoomstroke.ts` (can stroke speed, the model's confidence or the hand's end pose tell which of a zoom-in/zoom-out pair was meant? no), `tapmiss.ts` (what missed taps look like), `zoompairs.ts` (zoom in followed by zoom out), `probe2.ts` (tracker noise on a resting hand; a clip replayed after a pause), `pick.ts` (cuts the clips for the browser test and keeps only those that behave; `pairs=1` cuts the two clips in which both zoom events fire), `demos.ts` (cuts the three gestures the panel shows as moving pictures and writes `src/gesture/air/demos.ts`; it refuses a cut the reader does not recognise). Arguments are in the first lines of each file. Several models can be averaged without exporting: `model=a.json,b.json`.
 
 `results/` holds the output of these for the shipped model.
 
@@ -90,6 +93,6 @@ NEXT_PUBLIC_GESTURES=1 npx next start -p 3210
 node tools/gesture-model/browser-test/e2e.js http://localhost:3210
 ```
 
-It needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium` if it is not there). The page exposes a small test hook, `window.__vdGestures`, through which the test feeds recorded hand frames in real time, as the camera would deliver them. It checks single and repeated flicks both ways, zoom (in, back out, the page switching once when the clip holds both a zoom-in and a zoom-out event, the panel's buttons), a tap on a large card and on a small link, hold-to-click, that nothing is pressed when the pointer is only left near a button, and that the camera starts (with Chromium's fake camera). Screenshots go to `browser-test/shots/`.
+It needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium` if it is not there). The page exposes a small test hook, `window.__vdGestures`, through which the test feeds recorded hand frames in real time, as the camera would deliver them. It checks the panel's moving pictures, single and repeated flicks both ways, zoom (in, back out, the page switching once when the clip holds both a zoom-in and a zoom-out event, the panel's buttons), a tap on a large card and on a small link, hold-to-click on a small link and on a large card, that nothing is pressed when the pointer is only left on a button, that the pointer ends where it was when a hand flicks and comes back, the report, and that the camera starts and its pictures reach the hand tracker (with Chromium's fake camera, which has no hand in it). Screenshots go to `browser-test/shots/`.
 
-The clips are real hands from the test recordings, so the test cannot pass on movements nobody makes. It still is not a person at a webcam.
+The clips are real hands from the test recordings, so the test cannot pass on movements nobody makes. One part is made up, and says so in the code: the hand's way back after a flick, which the recordings do not hold. It still is not a person at a webcam.
