@@ -3,21 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import type Lenis from "lenis";
 import type { AirGesture } from "@/gesture/air/decoder";
+import { DEMOS } from "@/gesture/air/demos";
 import { AirEngine } from "@/gesture/air/engine";
 import type { AirModelData } from "@/gesture/air/model";
 import { HandPointer } from "@/gesture/air/pointer";
 import { GestureSession, type SessionStats, type StartStage } from "@/gesture/session";
 import type { Landmark } from "@/gesture/types";
+import GestureDemo from "./GestureDemo";
 
 /**
  * Touch-free mode: the site, driven like a phone held at arm's length.
  *
  *   flick the fingers up or down   the page glides, as after a swipe
- *   tap the air                    a click, on whatever the pointer has lit up
+ *   poke with the index finger     a click, on whatever the pointer has lit up
  *   spread two fingers             zoom in around the pointer; again, back out
  *
- * A small button can also be pressed by holding the pointer still on it: slower
- * than a tap, but it cannot be missed.
+ * Anything can also be pressed by holding the pointer still on it: slower than
+ * a poke, but it cannot be missed. The panel shows each gesture as a small
+ * moving picture of a recorded hand, because the words alone are not enough.
  *
  * The site runs in a full-screen frame; this shell watches a hand through the
  * camera and drives the frame. Zoom magnifies the frame itself, so nothing
@@ -53,17 +56,28 @@ const SNAP = 56;
 const HOLD: Record<AirGesture, number> = { "flick-up": 450, "flick-down": 450, tap: 300, "zoom-in": 400, "zoom-out": 400 };
 /** A tap belongs where the hand rested just before it, as long as that is this near (share of the screen's width). */
 const RECALL_REACH = 0.2;
-/** A control up to this size (px) is pressed in its middle, and can be pressed by holding still on it. */
+/** A control up to this size (px) is pressed in its middle. */
 const SMALL = { w: 460, h: 240 };
 /**
- * Holding still: the pointer is brought to a small control (it came at least `travel` px in the
+ * Holding still: the pointer is brought to a control (it came at least `travel` px in the
  * `within` ms before), stays within `still` px for `wait` ms, a ring then fills for `fill` ms, and
  * the control is pressed. A pointer that was merely left near a button, or drifted there, presses
- * nothing. After a press the pointer has to go `leave` px away before the next one, so nothing is
- * pressed twice and a new page is not pressed just for appearing under it.
+ * nothing, and what the hand does in the `after` ms following a gesture is that gesture ending,
+ * not the pointer being brought anywhere. After a press the pointer has to go `leave` px away
+ * before the next one, so nothing is pressed twice and a new page is not pressed just for
+ * appearing under it.
+ *
+ * A big control (a project card) asks for more, because on a page of cards there is always one
+ * under the pointer. It takes `bigWait` and `bigFill` instead, and the pointer must have been
+ * moved there by a hand that had come to rest first (still for `settle` ms) since it came into
+ * view or made a gesture: a hand coming back from a flick wanders a long way and then rests, and
+ * that must not open whatever lies there. It is not pressed this way at all while the page is
+ * magnified, where a hand rests to look, nor when it covers most of the screen.
  */
-const DWELL = { travel: 90, within: 1500, still: 40, wait: 600, fill: 1000, leave: 70 };
-const SAID: Record<AirGesture, string> = { "flick-up": "↑", "flick-down": "↓", tap: "Tap", "zoom-in": "Zoom in", "zoom-out": "Zoom out" };
+const DWELL = { travel: 90, within: 1500, still: 40, wait: 600, fill: 1000, leave: 70, after: 1000, settle: 400, bigWait: 1000, bigFill: 1400 };
+/** The fingertips marked in the panel's moving pictures: the ones that make each gesture. */
+const TIPS = { flick: [8, 12, 16, 20], tap: [8], zoom: [4, 8] };
+const SAID: Record<AirGesture, string> = { "flick-up": "↑", "flick-down": "↓", tap: "Click", "zoom-in": "Zoom in", "zoom-out": "Zoom out" };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const stageText = (s: StartStage | null) =>
@@ -149,12 +163,17 @@ export default function GestureShell() {
     const lens = { x: innerWidth / 2, y: innerHeight / 2 };
     let hot: Hot | null = null;
     /** Where the pointer settled on the lit control, and since when. */
-    let rest: { el: Element | null; x: number; y: number; since: number; brought: boolean } = { el: null, x: 0, y: 0, since: 0, brought: false };
+    let rest: { el: Element | null; x: number; y: number; since: number; brought: boolean; sure: boolean } = { el: null, x: 0, y: 0, since: 0, brought: false, sure: false };
     /** Where the pointer has been lately: tells a pointer that was brought somewhere from one that was left there. */
     const trail: { at: number; x: number; y: number }[] = [];
     /** Where the last press was made. Holding still does nothing until the pointer has left this spot. */
     let pressed: { x: number; y: number } | null = null;
     let heldAt = -Infinity;
+    /** When the last gesture was recognised, on the page's clock. */
+    let gestureAt = -Infinity;
+    /** Since when the hand has been at rest after coming into view or making a gesture; Infinity while it has not settled yet. */
+    let settledAt = Infinity;
+    let anchor: { x: number; y: number; at: number } | null = null;
     let probedAt = 0;
     let sent = { x: -1, y: -1 };
 
@@ -342,10 +361,13 @@ export default function GestureShell() {
       // began, and stays there while the hand finishes and comes back.
       const at = pointer.recall(t, innerWidth, innerHeight, flick ? Infinity : innerWidth * RECALL_REACH);
       pointer.hold(t, HOLD[gesture]);
-      fired.push({ gesture, at: performance.now(), x: at.x, y: at.y });
+      gestureAt = performance.now();
+      fired.push({ gesture, at: gestureAt, x: at.x, y: at.y });
       if (fired.length > 100) fired.shift();
       rest.el = null;
       trail.length = 0;
+      settledAt = Infinity;
+      anchor = null;
       if (gesture === "flick-up") glide(1);
       else if (gesture === "flick-down") glide(-1);
       else if (gesture === "tap") {
@@ -403,6 +425,8 @@ export default function GestureShell() {
         if (ring.current) ring.current.style.opacity = live ? "1" : "0";
         setSeen(live);
         if (!live) hot = null;
+        settledAt = Infinity;
+        anchor = null;
       }
       if (ring.current) ring.current.style.transform = `translate3d(${shown.x.toFixed(1)}px, ${shown.y.toFixed(1)}px, 0)`;
 
@@ -448,21 +472,37 @@ export default function GestureShell() {
           }
         }
       }
-      // Holding still on a small control presses it: the sure way when a tap is not picked up.
+      // Holding still on a control presses it: the sure way when a poke is not picked up.
       let fill = 0;
       if (pressed && Math.hypot(pointer.x - pressed.x, pointer.y - pressed.y) > DWELL.leave) pressed = null;
       if (live) {
-        trail.push({ at: now, x: pointer.x, y: pointer.y });
-        while (now - trail[0].at > DWELL.within) trail.shift();
+        if (now - gestureAt > DWELL.after) {
+          trail.push({ at: now, x: pointer.x, y: pointer.y });
+          if (settledAt === Infinity) {
+            if (!anchor || Math.hypot(pointer.x - anchor.x, pointer.y - anchor.y) > DWELL.still) anchor = { x: pointer.x, y: pointer.y, at: now };
+            else if (now - anchor.at >= DWELL.settle) settledAt = now;
+          }
+        }
+        while (trail.length && now - trail[0].at > DWELL.within) trail.shift();
       } else trail.length = 0;
       if (live && hot && stillThere(hot) && !pressed) {
         if (hot.el !== rest.el || Math.hypot(pointer.x - rest.x, pointer.y - rest.y) > DWELL.still) {
-          const brought = trail.some((q) => Math.hypot(q.x - pointer.x, q.y - pointer.y) >= DWELL.travel) || (hot.el === rest.el && rest.brought);
-          rest = { el: hot.el, x: pointer.x, y: pointer.y, since: now, brought };
+          const same = hot.el === rest.el;
+          const far = (q: { x: number; y: number }) => Math.hypot(q.x - pointer.x, q.y - pointer.y) >= DWELL.travel;
+          rest = {
+            el: hot.el,
+            x: pointer.x,
+            y: pointer.y,
+            since: now,
+            brought: trail.some(far) || (same && rest.brought),
+            sure: trail.some((q) => q.at >= settledAt && far(q)) || (same && rest.sure),
+          };
         }
         const r = rectOf(hot);
-        if (rest.brought && r.w <= SMALL.w && r.h <= SMALL.h) {
-          fill = clamp((now - rest.since - DWELL.wait) / DWELL.fill, 0, 1);
+        const small = r.w <= SMALL.w && r.h <= SMALL.h;
+        const big = !small && zoomGoal <= 1 && view.z <= 1.001 && (r.w < innerWidth * 0.8 || r.h < innerHeight * 0.6);
+        if (small ? rest.brought : big && rest.sure) {
+          fill = clamp((now - rest.since - (small ? DWELL.wait : DWELL.bigWait)) / (small ? DWELL.fill : DWELL.bigFill), 0, 1);
           if (fill >= 1) {
             fill = 0;
             fired.push({ gesture: "hold", at: now, x: rest.x, y: rest.y });
@@ -694,7 +734,7 @@ export default function GestureShell() {
       <div ref={toast} aria-hidden className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-[#1a1320]/90 px-5 py-2 text-[15px] font-semibold text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)]" />
 
       {/* control panel */}
-      <div className="absolute left-3 top-1/2 w-[212px] -translate-y-1/2 overflow-hidden rounded-2xl border border-white/15 bg-[#1a1320]/90 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,.6)] backdrop-blur-xl max-sm:w-[168px]">
+      <div className="absolute left-3 top-1/2 w-[236px] -translate-y-1/2 overflow-hidden rounded-2xl border border-white/15 bg-[#1a1320]/90 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,.6)] backdrop-blur-xl max-sm:w-[168px]">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left">
           <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
             <span className={`h-2 w-2 rounded-full ${on ? (seen ? "bg-[#2e9b3a]" : "bg-[#f5c400]") : status === "loading" ? "animate-pulse bg-[#f5c400]" : "bg-white/35"}`} />
@@ -720,18 +760,27 @@ export default function GestureShell() {
           <div className="border-t border-white/10 px-3 py-3">
             {error ? <p role="alert" className="mb-3 text-[12px] leading-snug text-[#ffb4a8]">{error}</p> : null}
             {slow ? <p className="mb-3 text-[12px] leading-snug text-[#ffd98a]">Hand tracking is slow on this device ({speed?.fps} a second), so quick gestures can be missed. Closing other tabs and brighter light both help.</p> : null}
-            <ul className="space-y-2.5 text-[12px] leading-snug text-white/80">
-              <li>
-                <b className="font-semibold text-white">Scroll:</b> flick your fingers up, like swiping a phone. Quick flick, slow return. Flick down to go back
-                <span className={meter}><span ref={meterFlick} className={fill} /></span>
+            <ul className="space-y-3 text-[12px] leading-snug text-white/80">
+              <li className="flex gap-2.5">
+                <GestureDemo demo={DEMOS.flick} tips={TIPS.flick} />
+                <div className="min-w-0 flex-1">
+                  <b className="font-semibold text-white">Scroll:</b> flick your fingers up, then let them come back slowly. Flick down to go back
+                  <span className={meter}><span ref={meterFlick} className={fill} /></span>
+                </div>
               </li>
-              <li>
-                <b className="font-semibold text-white">Click:</b> move your hand until a button lights up, then tap the air with your index finger. Or hold still on it until the ring fills
-                <span className={meter}><span ref={meterTap} className={fill} /></span>
+              <li className="flex gap-2.5">
+                <GestureDemo demo={DEMOS.tap} tips={TIPS.tap} />
+                <div className="min-w-0 flex-1">
+                  <b className="font-semibold text-white">Click:</b> light up a button with your hand, then poke: index finger out and back. Or hold still until the ring fills
+                  <span className={meter}><span ref={meterTap} className={fill} /></span>
+                </div>
               </li>
-              <li>
-                <b className="font-semibold text-white">Zoom:</b> quickly spread thumb and index finger apart to zoom in. Do it again to zoom back out
-                <span className={meter}><span ref={meterZoom} className={fill} /></span>
+              <li className="flex gap-2.5">
+                <GestureDemo demo={DEMOS.zoom} tips={TIPS.zoom} />
+                <div className="min-w-0 flex-1">
+                  <b className="font-semibold text-white">Zoom:</b> snap thumb and index finger apart. Do it again to zoom back out
+                  <span className={meter}><span ref={meterZoom} className={fill} /></span>
+                </div>
               </li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-1.5">

@@ -55,6 +55,16 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
   const out = {};
   await open('/projects/');
 
+  // ── the panel's moving pictures: three small canvases, each with a hand drawn in it ──
+  await p.waitForTimeout(400);
+  out.demos = await p.evaluate(() => [...document.querySelectorAll('canvas[aria-hidden]')].map((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let inked = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 40) inked++;
+    return { size: `${c.width}x${c.height}`, inked };
+  }));
+  await p.screenshot({ path: SHOTS + 'panel.png' });
+
   // ── scrolling ──
   out.flickUp = await p.evaluate(async (c) => {
     const n = G.fired.length, y0 = inner().scrollY;
@@ -144,7 +154,7 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
   out.tapSmall = await tapOn('tap-1', (w) => [...w.document.querySelectorAll('a[href^="/"]')].find((a) => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return r.width > 30 && r.width < 300 && r.height > 14 && r.height < 120 && x > 300 && y > 20 && y < w.innerHeight - 40 && a.getAttribute('href') !== '/' && w.document.elementFromPoint(x, y)?.closest('a') === a; }));
   await p.waitForTimeout(1500);
 
-  // ── holding still on a small control presses it; on a big one, or without bringing the pointer there, it does not ──
+  // ── holding still presses: a small control soon, a big one later; not without bringing the pointer there ──
   const SMALL_LINK = `(w) => [...w.document.querySelectorAll('a[href^="/"]')].find((a) => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return r.width > 30 && r.width < 300 && r.height > 14 && r.height < 120 && x > 300 && y > 20 && y < w.innerHeight - 40 && a.getAttribute('href') !== '/' && w.document.elementFromPoint(x, y)?.closest('a') === a; })`;
   const CARD = `(w) => [...w.document.querySelectorAll('main a[href^="/project/"]')].find((a) => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return x > 300 && y > 150 && y < w.innerHeight - 100 && w.document.elementFromPoint(x, y)?.closest('a') === a; })`;
   const holdOn = (pick, { steer = true, ms = 2600 } = {}) => p.evaluate(async ({ c, pick, steer, ms }) => {
@@ -159,7 +169,8 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
     const feed = () => G.feed(base.map((q) => ({ x: q.x + ox + (Math.random() - 0.5) * 0.0012, y: q.y + oy + (Math.random() - 0.5) * 0.0012, z: 0 })), performance.now());
     const n = G.fired.length, before = w.location.pathname;
     G.setAspect(c.aspect);
-    for (let i = 0; i < 12; i++) { feed(); await sleep(33); }
+    // the hand comes into view and rests a moment, as a hand does before it is moved to something
+    for (let i = 0; i < 26; i++) { feed(); await sleep(33); }
     let steps = 0;
     if (!steer) {
       // the pointer was left on the button earlier; the hand went away and now comes back and just hangs there
@@ -213,8 +224,28 @@ const clip = (n) => JSON.parse(fs.readFileSync(`${S}clips/${n}.json`, 'utf8'));
   out.lingerSmall = await holdOn(SMALL_LINK, { steer: false, ms: 3500 });
   await open('/projects/');
   await p.evaluate(async () => { inner().__lenis.scrollTo(700, { immediate: true, force: true }); await sleep(800); });
-  out.holdBig = await holdOn(CARD, { ms: 3500 });
+  out.holdBig = await holdOn(CARD, { ms: 4500 });
   await p.screenshot({ path: SHOTS + 'pointer-on-card.png' });
+  await p.evaluate(() => away());
+
+  // ── after a flick the hand comes back and rests: the card that has come under the pointer must not be pressed ──
+  await open('/projects/');
+  await p.evaluate(async () => { inner().__lenis.scrollTo(700, { immediate: true, force: true }); await sleep(800); });
+  out.restAfterFlick = await p.evaluate(async ({ c, pick }) => {
+    const w = inner();
+    let target = null;
+    for (let k = 0; k < 40 && !target; k++) { target = new Function('w', `return (${pick})(w)`)(w); if (!target) await sleep(250); }
+    if (!target) return { err: 'no target in view' };
+    const r = target.getBoundingClientRect();
+    const n = G.fired.length, before = w.location.pathname, y0 = w.scrollY;
+    // the hand is resting on a card when it flicks
+    await play(c, { at: c.firesAt - 25, then: () => G.pointer.seat(r.left + r.width / 2, r.top + r.height / 2, innerWidth, innerHeight) });
+    const afterClip = { x: Math.round(G.pointer.x), y: Math.round(G.pointer.y) };
+    await hover(c, c.frames.length - 1, 4500);
+    const hot = G.hot();
+    const hr = hot ? hot.getBoundingClientRect() : null;
+    return { fired: count(n), scrolled: Math.round(w.scrollY - y0), pointerMovedWithReturn: Math.round(Math.hypot(afterClip.x - (r.left + r.width / 2), afterClip.y - (r.top + r.height / 2))), under: hot ? (hot.getAttribute('href') || hot.tagName).slice(0, 40) : null, underSize: hr ? `${Math.round(hr.width)}x${Math.round(hr.height)}` : null, went: inner().location.pathname, from: before };
+  }, { c: clip('flick-up-1'), pick: CARD });
   await p.evaluate(() => away());
 
   // ── the real camera path (Chromium's fake camera: no hand in it) ──

@@ -1,0 +1,30 @@
+210 recorded clicks
+all clicks
+  pop            n=101 ( 48% of them)  tap fired  98%   finger before 0.40, least 0.18, most 1.02, after 0.37
+  dip            n= 61 ( 29% of them)  tap fired  80%   finger before 0.85, least 0.37, most 1.05, after 0.52
+  stretch        n=  6 (  3% of them)  tap fired 100%   finger before 0.89, least 0.77, most 1.15, after 1.10
+  hardly moves   n= 22 ( 10% of them)  tap fired  32%   finger before 0.95, least 0.83, most 1.04, after 0.97
+  unseen before  n= 20 ( 10% of them)  tap fired  75%   finger before NaN, least 0.26, most 1.01, after 0.50
+C1F
+  pop            n= 26 ( 48% of them)  tap fired 100%   finger before 0.41, least 0.18, most 1.07, after 0.42
+  dip            n= 10 ( 19% of them)  tap fired  70%   finger before 0.83, least 0.43, most 1.03, after 0.49
+  stretch        n=  1 (  2% of them)  tap fired 100%   finger before 0.62, least 0.50, most 1.11, after 1.11
+  hardly moves   n=  9 ( 17% of them)  tap fired   0%   finger before 0.95, least 0.86, most 1.14, after 1.06
+  unseen before  n=  8 ( 15% of them)  tap fired  88%   finger before NaN, least 0.26, most 1.05, after 0.55
+C2F
+  pop            n= 24 ( 49% of them)  tap fired  96%   finger before 0.41, least 0.24, most 0.95, after 0.44
+  dip            n= 17 ( 35% of them)  tap fired  76%   finger before 0.88, least 0.37, most 1.07, after 0.52
+  hardly moves   n=  6 ( 12% of them)  tap fired  50%   finger before 0.93, least 0.83, most 1.01, after 0.95
+  unseen before  n=  2 (  4% of them)  tap fired  50%   finger before NaN, least 0.68, most 1.12, after 0.38
+2C1
+  pop            n= 22 ( 42% of them)  tap fired  95%   finger before 0.40, least 0.12, most 1.08, after 0.31
+  dip            n= 16 ( 31% of them)  tap fired  88%   finger before 0.88, least 0.39, most 1.08, after 0.57
+  stretch        n=  3 (  6% of them)  tap fired 100%   finger before 0.89, least 0.71, most 1.15, after 1.10
+  hardly moves   n=  3 (  6% of them)  tap fired  33%   finger before 1.01, least 0.94, most 1.09, after 1.03
+  unseen before  n=  8 ( 15% of them)  tap fired  75%   finger before NaN, least 0.23, most 1.01, after 0.38
+2C2
+  pop            n= 29 ( 53% of them)  tap fired 100%   finger before 0.37, least 0.17, most 0.95, after 0.31
+  dip            n= 18 ( 33% of them)  tap fired  83%   finger before 0.93, least 0.33, most 1.03, after 0.83
+  stretch        n=  2 (  4% of them)  tap fired 100%   finger before 1.02, least 0.85, most 1.31, after 1.08
+  hardly moves   n=  4 (  7% of them)  tap fired  75%   finger before 0.90, least 0.79, most 1.00, after 0.88
+  unseen before  n=  2 (  4% of them)  tap fired  50%   finger before NaN, least 0.75, most 1.10, after 0.98
