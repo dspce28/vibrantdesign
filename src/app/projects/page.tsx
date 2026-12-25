@@ -2,6 +2,8 @@ import { pageMeta } from "@/lib/seo";
 import { projects, sectors } from "@/data/projects";
 import PageHero from "@/components/PageHero";
 import ProjectsGrid from "@/components/sections/ProjectsGrid";
+import GalleryHall from "@/components/sections/GalleryHall";
+import { clips } from "@/data/tours";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/data/site";
 
@@ -31,8 +33,13 @@ export default function ProjectsPage() {
         eyebrow="Portfolio"
         title="Work that works."
         italicWords={["works"]}
-        lede="Offices, factories, clinics, schools and stores — each one designed, built and handed over by our team. Filter by sector to see the spaces closest to yours."
+        lede="Offices, factories, clinics, schools and stores — each one designed, built and handed over by our team. Walk the gallery hall below, or jump to the index and filter by sector."
       />
+      <GalleryHall projects={projects} filmSlugs={clips.map((c) => c.project).filter((x): x is string => Boolean(x))} />
+      <div id="project-index" className="container-x scroll-mt-28 pb-10 pt-24">
+        <p className="eyebrow mb-5">Index</p>
+        <h2 className="display text-5xl sm:text-6xl">Every project, by sector.</h2>
+      </div>
       <ProjectsGrid projects={projects} sectors={sectors} />
     </>
   );

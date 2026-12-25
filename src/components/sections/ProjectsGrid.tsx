@@ -10,7 +10,7 @@ export default function ProjectsGrid({ projects, sectors }: { projects: Project[
   const tabs: (Sector | "All")[] = ["All", ...sectors];
   return (
     <section className="container-x pb-32">
-      <div className="sticky top-20 z-20 -mx-5 mb-12 overflow-x-auto bg-ink/80 px-5 py-4 backdrop-blur-xl sm:mx-0 sm:rounded-full sm:px-2">
+      <div className="sticky top-24 z-20 -mx-5 mb-12 overflow-x-auto bg-ink/80 px-5 py-4 backdrop-blur-xl sm:mx-0 sm:rounded-full sm:px-2">
         <ul className="flex w-max gap-2" role="tablist" aria-label="Filter projects by sector">
           {tabs.map((t) => (
             <li key={t}>
