@@ -75,7 +75,7 @@ export default function Sectors() {
                   </motion.div>
                 ) : null;
               })}
-              <span className="absolute bottom-3 left-3 rounded-full bg-[#f3eee6]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1a1320]">
+              <span className="absolute bottom-3 left-3 rounded-full bg-[#f2ece1]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1c1713]">
                 {count(items[active].sector)} projects
               </span>
             </motion.div>

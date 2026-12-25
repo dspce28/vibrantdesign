@@ -18,7 +18,7 @@ export type PlanShow = {
   dashed?: boolean;
 };
 
-const INK = "#1a1320";
+const INK = "#1c1713";
 const ease = [0.22, 1, 0.36, 1] as const;
 const T = { duration: 0.7, ease };
 
@@ -181,7 +181,7 @@ function Door({ r }: { r: Room }) {
   const len = Math.min(0.9, r.w * 0.45);
   return (
     <g>
-      <line x1={x} y1={y} x2={x + len} y2={y} stroke="#f3eee6" strokeWidth={0.14} />
+      <line x1={x} y1={y} x2={x + len} y2={y} stroke="#f2ece1" strokeWidth={0.14} />
       <path d={`M ${x} ${y} L ${x} ${y + dir * len} A ${len} ${len} 0 0 ${dir > 0 ? 0 : 1} ${x + len} ${y}`} fill="none" stroke={INK} strokeWidth={0.025} />
     </g>
   );
@@ -260,7 +260,7 @@ export default function PlanSvg({
       {show.rooms && l.spare && l.spare.d > 1 && (
         <g>
           <rect x={l.spare.x} y={l.spare.y} width={l.spare.w} height={l.spare.d} rx={0.3} fill={color ? `${mood.plant}14` : "none"} stroke={INK} strokeOpacity={0.45} strokeWidth={0.05} strokeDasharray="0.3 0.2" />
-          <text x={l.spare.x + l.spare.w / 2} y={l.spare.y + l.spare.d / 2 + 0.2} textAnchor="middle" fontSize={Math.min(0.6, l.spare.d * 0.25)} fontWeight={600} letterSpacing={0.05} fill={INK} opacity={0.6} fontFamily="var(--font-manrope), sans-serif">
+          <text x={l.spare.x + l.spare.w / 2} y={l.spare.y + l.spare.d / 2 + 0.2} textAnchor="middle" fontSize={Math.min(0.6, l.spare.d * 0.25)} fontWeight={600} letterSpacing={0.05} fill={INK} opacity={0.6} fontFamily="var(--font-body), sans-serif">
             FUTURE EXPANSION · ROOM FOR {l.spare.seats} MORE DESKS
           </text>
         </g>
@@ -294,7 +294,7 @@ export default function PlanSvg({
                   x={r.x + 0.35}
                   y={r.door === "bottom" ? r.y + 0.65 : r.y + r.d - 0.35}
                   fontSize={Math.min(0.42, (r.w - 0.5) / (r.label.length * 0.62))}
-                  fontFamily="var(--font-manrope), sans-serif"
+                  fontFamily="var(--font-body), sans-serif"
                   fontWeight={600}
                   letterSpacing={0.04}
                   fill={INK}
@@ -320,11 +320,11 @@ export default function PlanSvg({
         strokeDasharray={show.dashed ? "0.6 0.35" : undefined}
       />
       {/* entrance (north-east) */}
-      {show.rooms && <rect x={l.W - 2.2} y={-0.2} width={1.6} height={0.4} fill="#f3eee6" />}
+      {show.rooms && <rect x={l.W - 2.2} y={-0.2} width={1.6} height={0.4} fill="#f2ece1" />}
 
       {/* dimensions */}
       {show.dims && (
-        <g fontSize={0.55} fontFamily="var(--font-manrope), sans-serif" fill={INK}>
+        <g fontSize={0.55} fontFamily="var(--font-body), sans-serif" fill={INK}>
           <line x1={0} y1={-1.2} x2={l.W} y2={-1.2} stroke={INK} strokeWidth={0.03} />
           <line x1={0} y1={-1.5} x2={0} y2={-0.9} stroke={INK} strokeWidth={0.03} />
           <line x1={l.W} y1={-1.5} x2={l.W} y2={-0.9} stroke={INK} strokeWidth={0.03} />
@@ -354,13 +354,13 @@ export default function PlanSvg({
           ].map((z) => (
             <g key={z.t}>
               <motion.circle cx={z.x} cy={z.y} initial={{ r: 0 }} animate={{ r: 2.4 }} transition={{ duration: 1.2, ease }} fill="#f5c400" opacity={0.22} />
-              <text x={z.x} y={z.y + 0.18} textAnchor="middle" fontSize={0.5} fontWeight={700} fill={INK} fontFamily="var(--font-manrope), sans-serif">
+              <text x={z.x} y={z.y + 0.18} textAnchor="middle" fontSize={0.5} fontWeight={700} fill={INK} fontFamily="var(--font-body), sans-serif">
                 {z.t}
               </text>
             </g>
           ))}
           <g transform={`translate(${l.W / 2} ${l.D / 2})`}>
-            <circle r={1.6} fill="#f3eee6" stroke={INK} strokeWidth={0.04} />
+            <circle r={1.6} fill="#f2ece1" stroke={INK} strokeWidth={0.04} />
             <path d="M 0 -1.3 L 0.3 0 L 0 1.3 L -0.3 0 Z" fill={INK} opacity={0.15} />
             <path d="M 0 -1.3 L 0.3 0 L -0.3 0 Z" fill="#e3262c" />
             <text y={-1.9} textAnchor="middle" fontSize={0.6} fontWeight={700} fill={INK}>
@@ -384,8 +384,8 @@ export default function PlanSvg({
                   const w = t.length * 0.27 + 0.5;
                   return (
                     <g>
-                      <rect x={mx - w / 2} y={my - 0.42} width={w} height={0.84} rx={0.42} fill="#1a1320" />
-                      <text x={mx} y={my + 0.17} textAnchor="middle" fontSize={0.46} fontWeight={700} fill="#f3eee6" fontFamily="var(--font-manrope), sans-serif">
+                      <rect x={mx - w / 2} y={my - 0.42} width={w} height={0.84} rx={0.42} fill="#1c1713" />
+                      <text x={mx} y={my + 0.17} textAnchor="middle" fontSize={0.46} fontWeight={700} fill="#f2ece1" fontFamily="var(--font-body), sans-serif">
                         {t}
                       </text>
                     </g>
@@ -393,7 +393,7 @@ export default function PlanSvg({
                 })()}
               </g>
             )}
-            <circle cx={m.x} cy={m.y} r={0.18} fill="#f3eee6" stroke="#e6007e" strokeWidth={0.07} />
+            <circle cx={m.x} cy={m.y} r={0.18} fill="#f2ece1" stroke="#e6007e" strokeWidth={0.07} />
           </g>
         );
       })}

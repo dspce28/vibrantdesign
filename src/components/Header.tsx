@@ -22,6 +22,9 @@ export default function Header() {
     setSolid(y > 40);
   });
 
+  // pages that open on photography or a dark stage keep the bar dark until scrolled
+  const onDark = (pathname === "/" || pathname.startsWith("/lab/") || pathname.startsWith("/team")) && !solid;
+
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     document.documentElement.style.overflow = open ? "hidden" : "";
@@ -30,42 +33,53 @@ export default function Header() {
   return (
     <>
       <motion.header
-        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${((pathname === "/" || pathname.startsWith("/lab/") || pathname.startsWith("/team")) && !solid) || open ? "theme-dark" : ""} ${solid && !open ? "bg-ink/75 backdrop-blur-xl" : ""}`}
-        animate={{ y: hidden ? "-100%" : "0%" }}
+        className={`fixed inset-x-0 top-0 z-50 pt-3 ${onDark || open ? "theme-dark" : ""}`}
+        animate={{ y: hidden ? "-120%" : "0%" }}
         transition={{ duration: 0.6, ease }}
       >
-        <div className="container-x flex h-20 items-center justify-between gap-6">
-          <Logo className="w-36 sm:w-44" />
-          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-8">
-            {nav.slice(0, 7).map((n) => (
+        <div className="container-x">
+          <div
+            className={`flex h-16 items-center justify-between gap-4 rounded-full pl-5 pr-2 transition-[background-color,box-shadow,border-color] duration-500 sm:pl-7 ${open ? "border border-transparent" : "glass"}`}
+          >
+            <Logo className="w-32 sm:w-40" />
+            <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+              {nav.slice(0, 6).map((n) => {
+                const on = pathname.startsWith(n.href);
+                return (
+                  <Link
+                    key={n.href}
+                    href={n.href}
+                    aria-current={on ? "page" : undefined}
+                    className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors xl:px-4 ${on ? "bg-bone/10 text-bone" : "text-bone/70 hover:bg-bone/5 hover:text-bone"}`}
+                  >
+                    {n.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="flex items-center gap-2">
               <Link
-                key={n.href}
-                href={n.href}
-                className={`link-underline pb-1 text-[13px] font-medium tracking-wide ${pathname.startsWith(n.href) ? "text-bone" : "text-bone/70 hover:text-bone"}`}
+                href="/contact-us/"
+                className="group hidden items-center gap-2 rounded-full bg-bone py-2 pl-5 pr-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink sm:inline-flex"
               >
-                {n.label}
+                Start a project
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-bone transition-transform duration-500 group-hover:-rotate-45" aria-hidden>
+                  →
+                </span>
               </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/contact-us/"
-              className="hidden rounded-full border border-line px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.18em] transition hover:border-bone/60 sm:inline-flex"
-            >
-              Start a project
-            </Link>
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-controls="site-menu"
-              aria-label={open ? "Close menu" : "Open menu"}
-              data-cursor=""
-              className="relative grid h-12 w-12 place-items-center rounded-full bg-bone text-ink"
-            >
-              <span className={`absolute h-px w-5 bg-ink transition-transform duration-500 ${open ? "rotate-45" : "-translate-y-[4px]"}`} />
-              <span className={`absolute h-px w-5 bg-ink transition-transform duration-500 ${open ? "-rotate-45" : "translate-y-[4px]"}`} />
-            </button>
+              <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                aria-expanded={open}
+                aria-controls="site-menu"
+                aria-label={open ? "Close menu" : "Open menu"}
+                data-cursor=""
+                className="relative grid h-12 w-12 place-items-center rounded-full border border-line text-bone"
+              >
+                <span className={`absolute h-px w-5 bg-bone transition-transform duration-500 ${open ? "rotate-45" : "-translate-y-[4px]"}`} />
+                <span className={`absolute h-px w-5 bg-bone transition-transform duration-500 ${open ? "-rotate-45" : "translate-y-[4px]"}`} />
+              </button>
+            </div>
           </div>
         </div>
       </motion.header>

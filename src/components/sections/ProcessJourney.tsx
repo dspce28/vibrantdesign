@@ -29,7 +29,7 @@ const stages: PlanShow[] = [
 const notes = ["32 people, growing to 45", "3 cabins + a boardroom", "Clients visit daily", "Warm, not corporate", "Move in by March"];
 
 function Overlay({ step, qty }: { step: number; qty: { item: string; qty: string }[] }) {
-  const pill = "rounded-full bg-[#1a1320] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3eee6]";
+  const pill = "rounded-full bg-[#1c1713] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f2ece1]";
   switch (step) {
     case 0:
       return (
@@ -65,7 +65,7 @@ function Overlay({ step, qty }: { step: number; qty: { item: string; qty: string
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
-              className={i === 1 ? pill : "rounded-full border border-[#1a1320]/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1a1320]/60"}
+              className={i === 1 ? pill : "rounded-full border border-[#1c1713]/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1c1713]/60"}
             >
               {o}
               {i === 1 && " ✓"}
@@ -79,7 +79,7 @@ function Overlay({ step, qty }: { step: number; qty: { item: string; qty: string
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.7, ease }}
-          className="absolute bottom-4 right-4 w-[min(260px,70%)] rounded-2xl bg-[#f3eee6]/95 p-4 text-[#1a1320] shadow-xl backdrop-blur"
+          className="absolute bottom-4 right-4 w-[min(260px,70%)] rounded-2xl bg-[#f2ece1]/95 p-4 text-[#1c1713] shadow-xl backdrop-blur"
         >
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] opacity-60">Itemised estimate</p>
           {qty.slice(0, 5).map((q, i) => (
@@ -88,7 +88,7 @@ function Overlay({ step, qty }: { step: number; qty: { item: string; qty: string
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 + i * 0.12 }}
-              className="flex justify-between gap-3 border-t border-[#1a1320]/10 py-1 text-[12px]"
+              className="flex justify-between gap-3 border-t border-[#1c1713]/10 py-1 text-[12px]"
             >
               <span className="truncate">{q.item}</span>
               <b className="tabular-nums">{q.qty}</b>
@@ -100,12 +100,12 @@ function Overlay({ step, qty }: { step: number; qty: { item: string; qty: string
       return (
         <div className="absolute left-4 top-4 flex gap-1.5">
           <span className={pill}>Render 06 / 24</span>
-          <span className="rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1a1320]">Walnut · brass · wool</span>
+          <span className="rounded-full bg-[#f2ece1]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1c1713]">Walnut · brass · wool</span>
         </div>
       );
     case 6:
       return (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="absolute inset-x-4 bottom-4 rounded-2xl bg-[#1a1320]/92 p-4 text-[#f3eee6] backdrop-blur">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="absolute inset-x-4 bottom-4 rounded-2xl bg-[#1c1713]/92 p-4 text-[#f2ece1] backdrop-blur">
           <div className="mb-2 flex justify-between text-[10px] font-semibold uppercase tracking-[0.2em]">
             <span>Week 7 of 10 · on schedule</span>
             <span className="tabular-nums">72%</span>
@@ -123,7 +123,7 @@ function Overlay({ step, qty }: { step: number; qty: { item: string; qty: string
           transition={{ duration: 0.9, ease }}
           className="absolute bottom-5 right-5 grid h-28 w-28 place-items-center rounded-full p-[3px] spectrum-line shadow-xl"
         >
-          <span className="grid h-full w-full place-items-center rounded-full bg-[#1a1320] text-center text-[#f3eee6]">
+          <span className="grid h-full w-full place-items-center rounded-full bg-[#1c1713] text-center text-[#f2ece1]">
             <span>
               <span className="display block text-4xl leading-none">{company.warrantyYears}</span>
               <span className="block text-[9px] font-semibold uppercase tracking-[0.2em]">year warranty</span>
@@ -175,7 +175,7 @@ export default function ProcessJourney({ cta = true }: { cta?: boolean }) {
       <div className="container-x grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
         {/* stage */}
         <div className="sticky top-16 z-10 h-[44svh] lg:top-0 lg:flex lg:h-[100svh] lg:items-center">
-          <div className="relative h-full w-full overflow-hidden rounded-[28px] border border-line bg-[#efe8dd] shadow-[0_30px_80px_-40px_rgb(26_19_32/0.45)] lg:h-[72svh]" style={{ perspective: 1400 }}>
+          <div className="relative h-full w-full overflow-hidden rounded-[28px] border border-line bg-[#ece4d6] shadow-[0_30px_80px_-40px_rgb(28_23_19/0.45)] lg:h-[72svh]" style={{ perspective: 1400 }}>
             <motion.div
               className="absolute inset-0 p-5 sm:p-10"
               animate={step === 5 ? { rotateX: 52, rotateZ: -32, scale: 0.92, y: -10 } : { rotateX: 0, rotateZ: 0, scale: 1, y: 0 }}
@@ -189,18 +189,18 @@ export default function ProcessJourney({ cta = true }: { cta?: boolean }) {
                 <Overlay step={step} qty={qty} />
               </motion.div>
             </AnimatePresence>
-            <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1a1320] backdrop-blur">
+            <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-[#f2ece1]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1c1713] backdrop-blur">
               <span className="tabular-nums">{process[step].n}</span>
               <span className="hidden sm:inline">{process[step].title}</span>
             </div>
-            <span className="absolute bottom-4 left-4 text-[9px] font-semibold uppercase tracking-[0.22em] text-[#1a1320]/50">Concept · illustrative</span>
+            <span className="absolute bottom-4 left-4 text-[9px] font-semibold uppercase tracking-[0.22em] text-[#1c1713]/50">Concept · illustrative</span>
           </div>
         </div>
 
         {/* steps + rainbow thread */}
         <div className="relative pl-8 sm:pl-12">
           <div className="absolute bottom-0 left-0 top-0 w-[2px] bg-line" aria-hidden>
-            <motion.div className="w-[2px] origin-top" style={{ height: "100%", scaleY: thread, background: "linear-gradient(#8E2B8F,#E6007E,#E3262C,#F28C1C,#F5C400,#2E9B3A,#1EA5DF)" }} />
+            <motion.div className="w-[2px] origin-top" style={{ height: "100%", scaleY: thread, background: "linear-gradient(#a4472b,#b9652f,#a07a35)" }} />
           </div>
           <ol>
             {process.map((_, i) => (

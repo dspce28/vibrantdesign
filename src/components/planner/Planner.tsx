@@ -291,7 +291,7 @@ export default function Planner() {
       <div className="order-1 min-w-0 lg:order-2">
         <div className="relative overflow-hidden rounded-[28px] border border-line bg-[#efe8dd]">
           <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-            <div className="flex rounded-full bg-[#1a1320]/90 p-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f3eee6] backdrop-blur">
+            <div className="flex rounded-full bg-[#1c1713]/90 p-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f2ece1] backdrop-blur">
               {(["plan", "3d"] as const).map((v) => (
                 <button
                   key={v}
@@ -300,9 +300,9 @@ export default function Planner() {
                     setTouring(false);
                     setView(v);
                   }}
-                  className={`relative rounded-full px-4 py-2 transition-colors ${view === v ? "text-[#1a1320]" : "text-[#f3eee6]/70 hover:text-[#f3eee6]"}`}
+                  className={`relative rounded-full px-4 py-2 transition-colors ${view === v ? "text-[#1c1713]" : "text-[#f2ece1]/70 hover:text-[#f2ece1]"}`}
                 >
-                  {view === v && <motion.span layoutId="planner-tab" className="absolute inset-0 rounded-full bg-[#f3eee6]" transition={{ duration: 0.5, ease }} />}
+                  {view === v && <motion.span layoutId="planner-tab" className="absolute inset-0 rounded-full bg-[#f2ece1]" transition={{ duration: 0.5, ease }} />}
                   <span className="relative">{v === "plan" ? "Floor plan" : "3D model"}</span>
                 </button>
               ))}
@@ -312,7 +312,7 @@ export default function Planner() {
               <button
                 type="button"
                 onClick={() => setMarks([])}
-                className="rounded-full bg-[#f3eee6]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#1a1320] backdrop-blur"
+                className="rounded-full bg-[#f2ece1]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#1c1713] backdrop-blur"
               >
                 Clear
               </button>
@@ -325,7 +325,7 @@ export default function Planner() {
                 setFocus(null);
                 setMeasure((m) => !m);
               }}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] backdrop-blur transition-colors ${measure ? "bg-[#e6007e] text-white" : "bg-[#1a1320]/90 text-[#f3eee6]"}`}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] backdrop-blur transition-colors ${measure ? "bg-[#e6007e] text-white" : "bg-[#1c1713]/90 text-[#f2ece1]"}`}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
                 <rect x="1" y="5" width="14" height="6" rx="1" stroke="currentColor" />
@@ -336,7 +336,7 @@ export default function Planner() {
             <button
               type="button"
               onClick={() => (setMeasure(false), setTouring((t) => !t))}
-              className="group inline-flex items-center gap-2 rounded-full bg-[#1a1320]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f3eee6] backdrop-blur"
+              className="group inline-flex items-center gap-2 rounded-full bg-[#1c1713]/90 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f2ece1] backdrop-blur"
             >
               <span className="relative grid h-5 w-5 place-items-center rounded-full spectrum-line">
                 {touring ? <span className="h-2 w-2 bg-white" /> : <span className="ml-0.5 h-0 w-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-white" />}
@@ -378,15 +378,15 @@ export default function Planner() {
             </AnimatePresence>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-4 text-[#1a1320] sm:p-5">
-            <span className="rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] backdrop-blur">Concept · illustrative</span>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-4 text-[#1c1713] sm:p-5">
+            <span className="rounded-full bg-[#f2ece1]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] backdrop-blur">Concept · illustrative</span>
             <AnimatePresence mode="wait">
               <motion.span
                 key={measure ? "measure" : (focusRoom?.id ?? "hint")}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="hidden rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[11px] backdrop-blur sm:block"
+                className="hidden rounded-full bg-[#f2ece1]/90 px-3 py-1.5 text-[11px] backdrop-blur sm:block"
               >
                 {measure ? (
                   <>

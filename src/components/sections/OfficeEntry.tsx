@@ -67,7 +67,7 @@ export default function OfficeEntry() {
   if (mode === "static") return <Hero />;
 
   return (
-    <section ref={ref} className="theme-dark relative h-[620vh] bg-[#15101a]" aria-label="Walk into the Vibrant Designs studio">
+    <section ref={ref} className="theme-dark relative h-[620vh] bg-[#15110e]" aria-label="Walk into the Vibrant Designs studio">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: ready ? 1 : 0 }} transition={{ duration: 1.2 }}>
           {mode === "3d" && (
@@ -78,9 +78,9 @@ export default function OfficeEntry() {
         </motion.div>
 
         {/* legibility */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#15101a]/80 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#15101a]/90 via-[#15101a]/35 to-transparent" />
-        <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15101a] via-[#15101a]/40 to-transparent" style={{ opacity: shade }} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#15110e]/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#15110e]/90 via-[#15110e]/35 to-transparent" />
+        <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15110e] via-[#15110e]/40 to-transparent" style={{ opacity: shade }} />
 
         <div className="container-x pointer-events-none relative z-10 h-full">
           <Beat p={progress} from={0} to={0.15} className="inset-x-5 bottom-24 sm:inset-x-8 sm:bottom-20 lg:inset-x-12">

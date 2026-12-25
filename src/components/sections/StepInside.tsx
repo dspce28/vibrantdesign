@@ -40,7 +40,7 @@ export default function StepInside() {
           </p>
         </div>
 
-        <div ref={ref} className="relative overflow-hidden rounded-[32px] border border-line bg-[#efe8dd] shadow-[0_40px_100px_-50px_rgb(26_19_32/0.55)]">
+        <div ref={ref} className="relative overflow-hidden rounded-[32px] border border-line bg-[#ece4d6] shadow-[0_40px_100px_-50px_rgb(28_23_19/0.55)]">
           <div className="h-[62svh] min-h-[420px] lg:h-[78svh]">{near && (
               <SafeSection fallback={<p className="flex h-full w-full items-center justify-center p-6 text-center text-sm opacity-70">The 3D view could not start in this browser. Turning on graphics acceleration in the browser settings usually fixes it.</p>}>
                 <Model3D layout={layout} mood={moodOf(mood)} focus={focus} onFocus={setFocus} className="h-full w-full" />
@@ -56,21 +56,21 @@ export default function StepInside() {
                   key={h.kind}
                   type="button"
                   onClick={() => setFocus(on ? null : id)}
-                  className={`rounded-full px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] backdrop-blur transition-colors ${on ? "bg-[#1a1320] text-[#f3eee6]" : "bg-[#f3eee6]/85 text-[#1a1320] hover:bg-[#f3eee6]"}`}
+                  className={`rounded-full px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] backdrop-blur transition-colors ${on ? "bg-[#1c1713] text-[#f2ece1]" : "bg-[#f2ece1]/85 text-[#1c1713] hover:bg-[#f2ece1]"}`}
                 >
                   {h.label}
                 </button>
               );
             })}
             {focus && (
-              <button type="button" onClick={() => setFocus(null)} className="rounded-full px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1a1320]/70 hover:text-[#1a1320]">
+              <button type="button" onClick={() => setFocus(null)} className="rounded-full px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1c1713]/70 hover:text-[#1c1713]">
                 ← Whole floor
               </button>
             )}
           </div>
 
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
-            <div className="flex gap-2 rounded-full bg-[#f3eee6]/85 p-1.5 backdrop-blur" role="radiogroup" aria-label="Mood">
+            <div className="flex gap-2 rounded-full bg-[#f2ece1]/85 p-1.5 backdrop-blur" role="radiogroup" aria-label="Mood">
               {moods.map((m) => (
                 <button
                   key={m.id}
@@ -80,7 +80,7 @@ export default function StepInside() {
                   aria-label={m.name}
                   title={m.name}
                   onClick={() => setMood(m.id)}
-                  className={`relative h-9 w-9 overflow-hidden rounded-full transition-transform ${mood === m.id ? "scale-110 ring-2 ring-[#1a1320] ring-offset-2 ring-offset-[#f3eee6]" : "hover:scale-105"}`}
+                  className={`relative h-9 w-9 overflow-hidden rounded-full transition-transform ${mood === m.id ? "scale-110 ring-2 ring-[#1c1713] ring-offset-2 ring-offset-[#f2ece1]" : "hover:scale-105"}`}
                 >
                   <span className="absolute inset-0" style={{ background: `conic-gradient(${m.materials.map((x) => x.color).join(",")})` }} />
                 </button>
@@ -92,7 +92,7 @@ export default function StepInside() {
               </CtaButton>
             </motion.div>
           </div>
-          <span className="pointer-events-none absolute right-5 top-5 hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-[#1a1320]/55 lg:block">Concept · illustrative</span>
+          <span className="pointer-events-none absolute right-5 top-5 hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-[#1c1713]/55 lg:block">Concept · illustrative</span>
         </div>
       </div>
     </section>

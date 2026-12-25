@@ -126,7 +126,7 @@ export const moods: Mood[] = [
     wall: "#f7f5f1",
     desk: "#f2efe9",
     fabric: "#2b2b2e",
-    accent: "#1a1320",
+    accent: "#1c1713",
     plant: "#5c7a55",
     materials: [
       { name: "Microcement", color: "#cfc9c0" },

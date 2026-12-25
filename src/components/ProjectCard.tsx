@@ -67,13 +67,13 @@ export default function ProjectCard({
           <div
             className="absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2"
             style={{
-              background: "conic-gradient(from 0deg, #8E2B8F, #E6007E, #E3262C, #F28C1C, #F5C400, #2E9B3A, #1EA5DF, transparent 70%, #8E2B8F)",
+              background: "conic-gradient(from 0deg, #a4472b, #d8b472, #a07a35, transparent 70%, #a4472b)",
               animation: hover ? "spin 3.2s linear infinite" : undefined,
             }}
           />
         </div>
 
-        <div className={`relative ${aspect} overflow-hidden rounded-[20.5px] bg-ink-3 shadow-[0_24px_60px_-30px_rgb(26_19_32/0.55)]`}>
+        <div className={`relative ${aspect} overflow-hidden rounded-[20.5px] bg-ink-3 shadow-[0_24px_60px_-30px_rgb(28_23_19/0.55)]`}>
           {imgs.map((img, i) => (
             <Image
               key={img.src}
@@ -85,9 +85,9 @@ export default function ProjectCard({
             />
           ))}
           <motion.div className="pointer-events-none absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-500 group-hover:opacity-100" style={{ background: glare }} />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1a1320]/75 via-transparent to-[#1a1320]/10" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1c1713]/75 via-transparent to-[#1c1713]/10" />
 
-          <span className="absolute left-4 top-4 rounded-full bg-[#f3eee6]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1a1320] backdrop-blur">
+          <span className="absolute left-4 top-4 rounded-full bg-[#f2ece1]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1c1713] backdrop-blur">
             {p.sector}
           </span>
           {imgs.length > 1 && (
@@ -97,12 +97,12 @@ export default function ProjectCard({
               ))}
             </span>
           )}
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-[#f3eee6]" style={{ transform: "translateZ(40px)" }}>
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-[#f2ece1]" style={{ transform: "translateZ(40px)" }}>
             <div className="min-w-0">
               <H className="display truncate text-3xl transition-all duration-500 group-hover:italic">{p.name}</H>
-              <p className="mt-1 text-sm text-[#f3eee6]/75">{p.location ?? "India"}</p>
+              <p className="mt-1 text-sm text-[#f2ece1]/75">{p.location ?? "India"}</p>
             </div>
-            <span className="grid h-11 w-11 shrink-0 translate-y-3 place-items-center rounded-full bg-[#f3eee6] text-[#1a1320] opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="grid h-11 w-11 shrink-0 translate-y-3 place-items-center rounded-full bg-[#f2ece1] text-[#1c1713] opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
               →
             </span>
           </div>

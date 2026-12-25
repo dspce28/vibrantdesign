@@ -11,7 +11,7 @@ import Hero from "./Hero";
 const pad = (n: number) => String(n).padStart(4, "0");
 const FILM_END = 0.88; // share of the scroll the footage takes; the last frame then holds
 const frameAt = (v: number) => Math.round(Math.min(Math.max(v / FILM_END, 0), 1) * (seq.count - 1));
-const side = "inset-x-5 bottom-24 sm:right-auto sm:bottom-20 sm:left-8 sm:max-w-md lg:left-12";
+const side = "glass inset-x-4 bottom-24 rounded-[28px] p-6 sm:right-auto sm:bottom-20 sm:left-8 sm:max-w-md sm:p-8 lg:left-12";
 
 /** A caption that is visible only between two points of the scroll. */
 function Beat({ p, from, to, className = "", children }: { p: MotionValue<number>; from: number; to: number; className?: string; children: React.ReactNode }) {
@@ -128,7 +128,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
   if (mode === "static") return <Hero />;
 
   return (
-    <section ref={ref} className="theme-dark relative h-[900vh] bg-[#15101a]" aria-label="Walk through the Vibrant Designs studio">
+    <section ref={ref} className="theme-dark relative h-[900vh] bg-[#15110e]" aria-label="Walk through the Vibrant Designs studio">
       {/* if the butterfly cannot run on this device, skip it and show the walk */}
       {intro !== "off" && (
         <SafeSection onError={() => setIntro("off")}>
@@ -138,9 +138,9 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#15101a]/80 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-[#15101a]/90 via-[#15101a]/35 to-transparent" />
-        <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15101a] via-[#15101a]/45 to-transparent" style={{ opacity: shade }} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#15110e]/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-[#15110e]/90 via-[#15110e]/35 to-transparent" />
+        <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15110e] via-[#15110e]/45 to-transparent" style={{ opacity: shade }} />
 
         {standIn && (
           <p className="pointer-events-none absolute left-1/2 top-24 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-bone/15 bg-black/35 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-bone/85 backdrop-blur-md sm:top-28 sm:text-[11px]">
@@ -163,7 +163,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
 
           <Beat p={progress} from={0.2} to={0.33} className={side}>
             <p className="eyebrow mb-4 !text-bone/70">Reception</p>
-            <p className="display text-4xl sm:text-6xl">
+            <p className="display text-3xl sm:text-5xl">
               Every project <em className="spectrum-text">starts here.</em>
             </p>
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-bone/80">Past the front desk, the whole studio opens up in one view.</p>
@@ -171,7 +171,7 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
 
           <Beat p={progress} from={0.36} to={0.55} className={side}>
             <p className="eyebrow mb-4 !text-bone/70">The studio floor</p>
-            <p className="display text-4xl sm:text-6xl">
+            <p className="display text-3xl sm:text-5xl">
               One floor. <em className="spectrum-text">One team.</em>
             </p>
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-bone/80">
@@ -193,14 +193,14 @@ export default function FilmEntry({ standIn }: { standIn?: string }) {
 
           <Beat p={progress} from={0.58} to={0.68} className={side}>
             <p className="eyebrow mb-4 !text-bone/70">Conference room</p>
-            <p className="display text-4xl sm:text-6xl">
+            <p className="display text-3xl sm:text-5xl">
               Drawings, samples and budgets on <em className="spectrum-text">one table.</em>
             </p>
           </Beat>
 
           <Beat p={progress} from={0.71} to={0.77} className={side}>
             <p className="eyebrow mb-4 !text-bone/70">Ideas room</p>
-            <p className="display text-4xl sm:text-6xl">
+            <p className="display text-3xl sm:text-5xl">
               “Outside the box” is <em className="spectrum-text">carved into the wall.</em>
             </p>
           </Beat>

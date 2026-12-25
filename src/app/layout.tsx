@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import { Fraunces, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import { SITE_URL, company } from "@/data/site";
 import { organizationLd, websiteLd } from "@/lib/seo";
@@ -14,7 +14,7 @@ import FloatingCta from "@/components/FloatingCta";
 import Preloader from "@/components/Preloader";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["opsz", "SOFT"], style: ["normal", "italic"], display: "swap" });
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
+const body = Inter_Tight({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -51,11 +51,11 @@ export const metadata: Metadata = {
   other: { "geo.region": "IN-GJ", "geo.placename": "Ahmedabad", "geo.position": `${company.contact.geo.lat};${company.contact.geo.lng}`, ICBM: `${company.contact.geo.lat}, ${company.contact.geo.lng}` },
 };
 
-export const viewport: Viewport = { themeColor: "#f3eee6", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#f2ece1", colorScheme: "light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${fraunces.variable} ${manrope.variable}`}>
+    <html lang="en-IN" className={`${fraunces.variable} ${body.variable}`}>
       <body>
         <JsonLd data={[organizationLd, websiteLd]} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-bone focus:px-4 focus:py-2 focus:text-ink">

@@ -6,7 +6,7 @@ import seq from "@/data/scroll-office.json";
 
 const HeroScene = dynamic(() => import("./three/HeroScene"), { ssr: false });
 
-const BG = "#1b1220";
+const BG = "#15110e";
 const MAX_MS = 12000; // never hold a slow connection hostage
 // the butterfly opens onto the first frame of the walk, so the hand-over to the page is seamless
 const slides = [{ src: `${seq.dir}/first`, ratio: seq.width / seq.height }];

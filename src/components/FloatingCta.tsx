@@ -30,10 +30,10 @@ export default function FloatingCta() {
         >
           <Link
             href="/plan-your-office/"
-            className="group relative overflow-hidden rounded-full p-[1.5px] shadow-[0_18px_40px_-12px_rgb(26_19_32/0.55)]"
+            className="group relative overflow-hidden rounded-full p-[1.5px] shadow-[0_18px_40px_-12px_rgb(28_23_19/0.55)]"
           >
             <span className="absolute inset-0 spectrum-line" aria-hidden />
-            <span className="relative flex items-center gap-2.5 rounded-full bg-[#1a1320] px-5 py-3.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f3eee6]">
+            <span className="relative flex items-center gap-2.5 rounded-full bg-[#1c1713] px-5 py-3.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-[#f2ece1]">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
                 <rect x="1.5" y="1.5" width="13" height="13" rx="1" stroke="currentColor" />
                 <path d="M1.5 6h6V1.5M9.5 14.5V9h5" stroke="currentColor" />

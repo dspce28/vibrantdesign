@@ -70,7 +70,7 @@ function useMats() {
       c.fillRect(0, 0, 8, 256);
     });
     const sign = canvasTex(1024, 128, (c) => {
-      c.fillStyle = "#f3eee6";
+      c.fillStyle = "#f2ece1";
       c.font = "600 54px Manrope, Arial, sans-serif";
       c.textAlign = "center";
       c.textBaseline = "middle";
@@ -513,8 +513,8 @@ function Scene({ progress, art, hero }: { progress: MotionValue<number>; art: st
   );
   return (
     <>
-      <color attach="background" args={["#15101a"]} />
-      <fog attach="fog" args={["#15101a", 14, 34]} />
+      <color attach="background" args={["#15110e"]} />
+      <fog attach="fog" args={["#15110e", 14, 34]} />
       <ambientLight intensity={0.28} />
       <hemisphereLight args={["#fff4e6", "#4a3c44", 0.45]} />
       <pointLight position={[0, 2.5, 9.5]} intensity={5} distance={9} color="#c9a7ff" />

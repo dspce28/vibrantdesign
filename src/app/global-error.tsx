@@ -5,11 +5,11 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   const text = error instanceof Error ? `${error.name}: ${error.message}\n\n${error.stack ?? ""}` : String(error);
   return (
     <html lang="en-IN">
-      <body style={{ margin: 0, padding: 32, fontFamily: "system-ui, sans-serif", background: "#f3eee6", color: "#1a1320" }}>
+      <body style={{ margin: 0, padding: 32, fontFamily: "system-ui, sans-serif", background: "#f2ece1", color: "#1c1713" }}>
         <title>Something went wrong | Vibrant Designs</title>
         <h1 style={{ fontSize: 24 }}>This page hit a problem.</h1>
         <p>
-          <button onClick={() => retry()} style={{ padding: "10px 18px", borderRadius: 999, border: 0, background: "#1a1320", color: "#fff", cursor: "pointer" }}>
+          <button onClick={() => retry()} style={{ padding: "10px 18px", borderRadius: 999, border: 0, background: "#1c1713", color: "#fff", cursor: "pointer" }}>
             Try again
           </button>{" "}
           <a href="/contact-us/" style={{ marginLeft: 12, color: "inherit" }}>

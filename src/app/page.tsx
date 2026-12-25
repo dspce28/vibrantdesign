@@ -3,8 +3,8 @@ import FilmEntry from "@/components/sections/FilmEntry";
 import Hero from "@/components/sections/Hero";
 import SafeSection from "@/components/SafeSection";
 import Statement from "@/components/sections/Statement";
-import Stats from "@/components/sections/Stats";
-import SelectedWork from "@/components/sections/SelectedWork";
+import StatsGlass from "@/components/sections/StatsGlass";
+import WipeShowcase from "@/components/sections/WipeShowcase";
 import ServicesStack from "@/components/sections/ServicesStack";
 import TurnkeyBuild from "@/components/sections/TurnkeyBuild";
 import StepInside from "@/components/sections/StepInside";
@@ -38,12 +38,12 @@ export default function Home() {
         eyebrow="Vibrant Designs, in one sentence"
         text={`Vibrant Designs is an Ahmedabad interior design and turnkey firm that has planned, designed and built ${company.stats.projects}+ commercial spaces since ${company.founded} — offices, factories, hospitals, schools and stores that look exceptional and work even better.`}
       />
-      <Stats />
-      <SelectedWork />
-      <StepInside />
+      <WipeShowcase />
       <ServicesStack />
+      <StatsGlass />
       <TurnkeyBuild />
       <ProcessJourney />
+      <StepInside />
       <Clients />
       <Sectors />
       <Founder />

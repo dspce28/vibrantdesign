@@ -487,7 +487,7 @@ function Scene({ layout, mood, focus, onFocus, marks = [], onMeasure, labelRefs 
         })}
         {hotRoom && (
           <Html position={[hotRoom.x + hotRoom.w / 2, WALL_H * 1.9, hotRoom.y + hotRoom.d / 2]} center zIndexRange={[20, 0]}>
-            <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#1a1320] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3eee6] shadow-lg">
+            <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#1c1713] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f2ece1] shadow-lg">
               {hotRoom.label}
             </span>
           </Html>
@@ -523,7 +523,7 @@ export default function Model3D(props: Props) {
             ref={(el) => {
               labelRefs.current[i] = el;
             }}
-            className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-[#1a1320] px-3 py-1.5 text-[11px] font-semibold tabular-nums text-[#f3eee6] opacity-0 shadow-lg"
+            className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-[#1c1713] px-3 py-1.5 text-[11px] font-semibold tabular-nums text-[#f2ece1] opacity-0 shadow-lg"
           >
             {fmtLen(Math.hypot(m.x - marks[i - 1].x, m.y - marks[i - 1].y))}
           </span>

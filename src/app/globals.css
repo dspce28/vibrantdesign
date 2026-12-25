@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  /* Palette A, Bone & Aubergine. Token names are roles, not colours:
+  /* Palette B, Limewash & Brass. Token names are roles, not colours:
      ink = background, bone = foreground. .theme-dark swaps them. */
-  --color-ink: #f3eee6;
-  --color-ink-2: #e8e0d3;
-  --color-ink-3: #ddd3c4;
-  --color-bone: #1a1320;
-  --color-bone-2: #2d2336;
-  --color-stone: #6a6070;
-  --color-clay: #8e2b8f;
-  --color-line: rgb(26 19 32 / 0.13);
-  --color-line-dark: rgb(26 19 32 / 0.12);
+  --color-ink: #f2ece1;
+  --color-ink-2: #e9e0d0;
+  --color-ink-3: #dccfb9;
+  --color-bone: #1c1713;
+  --color-bone-2: #2e2620;
+  --color-stone: #6f655a;
+  --color-clay: #a4472b;
+  --color-brass: #a07a35;
+  --color-line: rgb(28 23 19 / 0.14);
+  --color-line-dark: rgb(28 23 19 / 0.12);
 
+  /* the seven ribbons of the butterfly mark: logo and loader only */
   --color-v1: #8e2b8f;
   --color-v2: #e6007e;
   --color-v3: #e3262c;
@@ -22,13 +24,16 @@
   --color-v7: #1ea5df;
 
   --font-display: var(--font-fraunces), "Times New Roman", serif;
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
   --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --spectrum: linear-gradient(90deg, #8e2b8f, #e6007e, #e3262c, #f28c1c, #f5c400, #2e9b3a, #1ea5df);
+  /* the accent: clay running into brass */
+  --spectrum: linear-gradient(90deg, #a4472b, #b9652f, #a07a35);
+  --glass: rgb(255 252 246 / 0.62);
+  --glass-line: rgb(28 23 19 / 0.1);
 }
 
 html {
@@ -51,7 +56,7 @@ body {
 }
 
 ::selection {
-  background: #e6007e;
+  background: #a4472b;
   color: #fff;
 }
 
@@ -92,6 +97,14 @@ body {
   .link-underline:focus-visible {
     background-size: 100% 1px;
   }
+  /* frosted panel that floats over photography */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(22px) saturate(1.25);
+    backdrop-filter: blur(22px) saturate(1.25);
+    box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
   .grain::after {
     content: "";
     pointer-events: none;
@@ -105,25 +118,33 @@ body {
 
 /* Dark "theatre" sections (hero, services, 3D build, menu, footer). */
 .theme-dark {
-  --color-ink: #1a1320;
-  --color-ink-2: #221a2a;
-  --color-ink-3: #2d2336;
-  --color-bone: #f3eee6;
-  --color-bone-2: #e4dccf;
-  --color-stone: #a59bab;
-  --color-clay: #c9a2ca;
-  --color-line: rgb(243 238 230 / 0.13);
+  --color-ink: #15110e;
+  --color-ink-2: #1d1814;
+  --color-ink-3: #2a231d;
+  --color-bone: #f2ece1;
+  --color-bone-2: #e3d9c8;
+  --color-stone: #a89c8d;
+  --color-clay: #dc8a62;
+  --color-brass: #d8b472;
+  --color-line: rgb(242 236 225 / 0.14);
+  --spectrum: linear-gradient(90deg, #e08a5f, #e0a663, #e3c486);
+  --glass: rgb(21 17 14 / 0.42);
+  --glass-line: rgb(242 236 225 / 0.16);
   color: var(--color-bone);
 }
 .theme-light {
-  --color-ink: #f3eee6;
-  --color-ink-2: #e8e0d3;
-  --color-ink-3: #ddd3c4;
-  --color-bone: #1a1320;
-  --color-bone-2: #2d2336;
-  --color-stone: #6a6070;
-  --color-clay: #8e2b8f;
-  --color-line: rgb(26 19 32 / 0.13);
+  --color-ink: #f2ece1;
+  --color-ink-2: #e9e0d0;
+  --color-ink-3: #dccfb9;
+  --color-bone: #1c1713;
+  --color-bone-2: #2e2620;
+  --color-stone: #6f655a;
+  --color-clay: #a4472b;
+  --color-brass: #a07a35;
+  --color-line: rgb(28 23 19 / 0.14);
+  --spectrum: linear-gradient(90deg, #a4472b, #b9652f, #a07a35);
+  --glass: rgb(255 252 246 / 0.62);
+  --glass-line: rgb(28 23 19 / 0.1);
   color: var(--color-bone);
 }
 
@@ -149,7 +170,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #1ea5df;
+  outline: 2px solid #a07a35;
   outline-offset: 3px;
 }
 
@@ -159,7 +180,7 @@ body {
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8e2b8f, #e6007e, #e3262c, #f28c1c, #f5c400, #2e9b3a, #1ea5df) 0 0 / var(--p, 50%) 100% no-repeat, var(--color-line);
+  background: linear-gradient(90deg, #a4472b, #a07a35) 0 0 / var(--p, 50%) 100% no-repeat, var(--color-line);
   outline: none;
 }
 .planner-range::-webkit-slider-thumb {
@@ -185,7 +206,7 @@ body {
 
 /* CTA band glow: the spectrum, slowly rotating */
 .cta-glow {
-  background: conic-gradient(from 0deg, #8e2b8f, #e6007e, #e3262c, #f28c1c, #f5c400, #2e9b3a, #1ea5df, #8e2b8f);
+  background: conic-gradient(from 0deg, #a4472b, #d8b472, #7a3a22, #a07a35, #a4472b);
   animation: spin 18s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
