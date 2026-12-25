@@ -84,6 +84,8 @@ export const POINTER_DEFAULTS: PointerConfig = {
 
 /** Below this hand speed (palm sizes/s) the box is left alone: the tracker's tremble is not the hand moving. */
 const SLIP_SPEED = 0.5;
+/** On an upright screen the box is never narrower or lower than this many palm sizes. */
+const PORTRAIT_LEAST = 1.2;
 
 export class HandPointer {
   readonly config: PointerConfig;
@@ -102,6 +104,8 @@ export class HandPointer {
   private fx: OneEuroFilter;
   private fy: OneEuroFilter;
   private placed = false;
+  /** The camera picture's width over height. */
+  private aspect = 4 / 3;
   private bx = 0;
   private by = 0;
   private hx = 0;
@@ -217,8 +221,15 @@ export class HandPointer {
   }
 
   private box(width: number, height: number) {
-    const w = this.config.span * this.sizeSlow;
-    return { w, h: (w * height) / width };
+    const s = this.sizeSlow;
+    const w = this.config.span * s;
+    const h = (w * height) / width;
+    if (height <= width) return { w, h };
+    // A phone held upright: a box of the screen's shape can be taller than the camera's picture, and the
+    // menu at the top then lies where the hand is already out of view. Keep it to what a whole hand can
+    // cover (the same margins as in `update`), but never so small that the pointer turns jumpy.
+    const least = PORTRAIT_LEAST * s;
+    return { w: Math.min(w, Math.max(least, this.aspect - 1.2 * s)), h: Math.min(h, Math.max(least, 1 - 1.4 * s)) };
   }
 
   /**
@@ -228,6 +239,7 @@ export class HandPointer {
    */
   update(lm: Landmark[], t: number, aspect: number, width: number, height: number, shapeSpeed: number) {
     const c = this.config;
+    this.aspect = aspect;
     // the hand as the person sees it in a mirror, in units of the picture's height
     const hx = (1 - (lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 4) * aspect;
     const hy = (lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 4;

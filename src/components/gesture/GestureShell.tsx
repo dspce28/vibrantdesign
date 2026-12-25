@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type Lenis from "lenis";
 import type { AirGesture } from "@/gesture/air/decoder";
 import { DEMOS } from "@/gesture/air/demos";
@@ -88,6 +88,14 @@ const stageText = (s: StartStage | null) =>
   : s.kind === "download" ? `Loading hand tracking ${Math.round(s.percent)}%`
   : "Starting hand tracking…";
 
+/** A phone, upright or on its side: too small for the panel to stay open beside the page. */
+const COMPACT = "(max-width: 639px), (max-height: 500px)";
+const watchCompact = (changed: () => void) => {
+  const m = matchMedia(COMPACT);
+  m.addEventListener("change", changed);
+  return () => m.removeEventListener("change", changed);
+};
+
 const HAND_LINES = [
   [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
@@ -117,6 +125,7 @@ export default function GestureShell() {
   const [shape, setShape] = useState(4 / 3);
   const [copied, setCopied] = useState(false);
   const [report, setReport] = useState<string | null>(null);
+  const compact = useSyncExternalStore(watchCompact, () => matchMedia(COMPACT).matches, () => false);
 
   useEffect(() => {
     // which page to open: /gesture/?p=/projects/
@@ -617,7 +626,38 @@ export default function GestureShell() {
     };
     raf = requestAnimationFrame(tick);
 
+    // Nobody touches the screen in this mode, so a phone would dim and lock it. The browser drops the
+    // lock whenever the page is hidden; it is asked for again when the page comes back.
+    let lock: WakeLockSentinel | null = null;
+    const stayAwake = async () => {
+      if (!session || document.visibilityState !== "visible" || (lock && !lock.released)) return;
+      try {
+        const got = await navigator.wakeLock.request("screen");
+        if (session && alive) lock = got;
+        else got.release().catch(() => {});
+      } catch {
+        /* not supported, or refused to save battery */
+      }
+    };
+    const letSleep = () => {
+      lock?.release().catch(() => {});
+      lock = null;
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !session) return;
+      stayAwake();
+      video.current?.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    /** The picture's shape as shown. Phones may report the camera's own shape, lying down, in the track's settings. */
+    const seenAspect = () => {
+      const v = video.current;
+      return v?.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : (session?.aspect ?? aspect);
+    };
+
     const stop = () => {
+      letSleep();
       session?.stop();
       session = null;
       stats = null;
@@ -661,6 +701,9 @@ export default function GestureShell() {
           }
           setStage(null);
           setStatus("on");
+          stayAwake();
+          // on a phone the page needs the room: only the small camera picture stays
+          if (matchMedia(COMPACT).matches) setOpen(false);
         },
         onFrame: (f, st) => {
           stats = st;
@@ -669,7 +712,9 @@ export default function GestureShell() {
         onError: (message, fatal) => {
           if (!alive) return;
           setError(message);
+          setOpen(true);
           if (fatal) {
+            letSleep();
             session?.stop();
             session = null;
             setStage(null);
@@ -709,7 +754,7 @@ export default function GestureShell() {
       if (session && stats) {
         setSpeed({ fps: stats.fps, delegate: stats.delegate });
         // a phone turned on its side changes the picture's shape
-        const a = session.aspect;
+        const a = seenAspect();
         if (Math.abs(a - aspect) > 0.01) setShape((aspect = a));
       }
     }, 1000);
@@ -739,6 +784,8 @@ export default function GestureShell() {
 
     return () => {
       alive = false;
+      letSleep();
+      document.removeEventListener("visibilitychange", onVisible);
       cancelAnimationFrame(raf);
       clearInterval(every);
       el?.removeEventListener("load", onLoad);
@@ -764,7 +811,10 @@ export default function GestureShell() {
     }
   };
   const slow = on && speed !== null && speed.fps > 0 && speed.fps < 14;
-  const btn = "rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors";
+  /** On a phone with the camera running and the panel closed, only a small camera picture is left. */
+  const mini = compact && on && !open;
+  const dot = on ? (seen ? "bg-[#2e9b3a]" : "bg-[#f5c400]") : status === "loading" ? "animate-pulse bg-[#f5c400]" : "bg-white/35";
+  const btn = "rounded-full px-3 py-1.5 max-sm:min-h-11 max-sm:min-w-10 max-sm:px-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors";
   const meter = "mt-1.5 block h-[3px] overflow-hidden rounded-full bg-white/12";
   const fill = "block h-full w-full origin-left scale-x-0 rounded-full bg-[#e6007e]";
   return (
@@ -802,23 +852,47 @@ export default function GestureShell() {
       {/* names the gesture that was just understood */}
       <div ref={toast} aria-hidden className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-[#1a1320]/90 px-5 py-2 text-[15px] font-semibold text-white opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)]" />
 
-      {/* control panel */}
-      <div className="absolute left-3 top-1/2 max-h-[calc(100dvh-1rem)] w-[236px] -translate-y-1/2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-white/15 bg-[#1a1320]/90 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,.6)] backdrop-blur-xl [scrollbar-width:thin] max-sm:w-[168px]">
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left">
-          <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
-            <span className={`h-2 w-2 rounded-full ${on ? (seen ? "bg-[#2e9b3a]" : "bg-[#f5c400]") : status === "loading" ? "animate-pulse bg-[#f5c400]" : "bg-white/35"}`} />
-            Gestures
-          </span>
-          <span aria-hidden className="text-white/60">{open ? "–" : "+"}</span>
+      {/* control panel: beside the page on a big screen; on a phone a sheet, and once the camera runs only its small picture */}
+      <div
+        data-gesture-panel
+        className={`absolute border border-white/15 bg-[#1a1320]/90 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,.6)] backdrop-blur-xl [scrollbar-width:thin] ${
+          mini
+            ? "bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] w-[76px] overflow-hidden rounded-xl"
+            : compact
+              ? "inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[calc(100dvh-1.5rem)] max-w-[480px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl"
+              : "left-3 top-1/2 max-h-[calc(100dvh-1rem)] w-[236px] -translate-y-1/2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={mini ? "Open gesture controls" : undefined}
+          className={mini ? "absolute inset-0 z-10" : "flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left max-sm:py-3.5"}
+        >
+          {mini ? null : (
+            <>
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
+                <span className={`h-2 w-2 rounded-full ${dot}`} />
+                Gestures
+              </span>
+              <span aria-hidden className="text-white/60">{open ? "–" : "+"}</span>
+            </>
+          )}
         </button>
 
-        {/* what the camera sees, as in a mirror, with the tracked hand drawn over it */}
-        <div className={`relative w-full bg-black/60 ${on ? "" : "hidden"}`} style={{ aspectRatio: shape }}>
+        {/* what the camera sees, as in a mirror, with the tracked hand drawn over it (out of the open sheet on a phone, but still playing) */}
+        <div className={`${compact && !mini ? "absolute right-12 top-1 h-9 w-9 overflow-hidden rounded" : "relative w-full"} bg-black/60 ${on ? "" : "hidden"}`} style={compact && !mini ? undefined : { aspectRatio: shape }}>
           <video ref={video} muted playsInline className="absolute inset-0 h-full w-full -scale-x-100 object-fill opacity-75" />
           <canvas ref={sketch} width={320} height={240} className="absolute inset-0 h-full w-full -scale-x-100" />
         </div>
 
-        {on || status === "loading" ? (
+        {mini ? (
+          <p aria-live="polite" className="flex items-center justify-center gap-1.5 px-1 py-1.5 text-center text-[10px] font-semibold leading-tight">
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+            {slow ? "Slow" : seen ? "Hand seen" : "Show hand"}
+          </p>
+        ) : on || status === "loading" ? (
           <p aria-live="polite" className="border-t border-white/10 px-3 py-2 text-[12px] font-medium leading-snug">
             {!on ? stageText(stage) : seen ? "Hand in view" : "Show your hand to the camera"}
             {on && zoom !== 100 ? <span className="text-white/60"> · {zoom}%</span> : null}
@@ -829,28 +903,23 @@ export default function GestureShell() {
           <div className="border-t border-white/10 px-3 py-3">
             {error ? <p role="alert" className="mb-3 text-[12px] leading-snug text-[#ffb4a8]">{error}</p> : null}
             {slow ? <p className="mb-3 text-[12px] leading-snug text-[#ffd98a]">Hand tracking is slow on this device ({speed?.fps} a second), so quick gestures can be missed. Closing other tabs and brighter light both help.</p> : null}
-            <ul className="space-y-3 text-[12px] leading-snug text-white/80">
-              <li className="flex gap-2.5">
-                <GestureDemo demo={DEMOS.flick} tips={TIPS.flick} />
-                <div className="min-w-0 flex-1">
-                  <b className="font-semibold text-white">Scroll:</b> flick your fingers up, then let them come back slowly. Flick down to go back
-                  <span className={meter}><span ref={meterFlick} className={fill} /></span>
-                </div>
-              </li>
-              <li className="flex gap-2.5">
-                <GestureDemo demo={DEMOS.tap} tips={TIPS.tap} />
-                <div className="min-w-0 flex-1">
-                  <b className="font-semibold text-white">Click:</b> light up a button with your hand, then poke: index finger out and back. Or hold still until the ring fills
-                  <span className={meter}><span ref={meterTap} className={fill} /></span>
-                </div>
-              </li>
-              <li className="flex gap-2.5">
-                <GestureDemo demo={DEMOS.zoom} tips={TIPS.zoom} />
-                <div className="min-w-0 flex-1">
-                  <b className="font-semibold text-white">Zoom:</b> snap thumb and index finger apart. Do it again to zoom back out
-                  <span className={meter}><span ref={meterZoom} className={fill} /></span>
-                </div>
-              </li>
+            {compact ? <p className="mb-3 text-[12px] leading-snug text-white/80">Stand the phone up at arm&rsquo;s length, so both it and your hand are steady. Touch keeps working too.</p> : null}
+            <ul className={`text-[12px] leading-snug text-white/80 ${compact ? "grid grid-cols-3 gap-2.5" : "space-y-3"}`}>
+              {(
+                [
+                  ["flick", "Scroll", "flick your fingers up, then let them come back slowly. Flick down to go back", "flick your fingers up or down", meterFlick],
+                  ["tap", "Click", "light up a button with your hand, then poke: index finger out and back. Or hold still until the ring fills", "poke a lit button, or hold still on it", meterTap],
+                  ["zoom", "Zoom", "snap thumb and index finger apart. Do it again to zoom back out", "snap thumb and finger apart", meterZoom],
+                ] as const
+              ).map(([k, name, long, short, bar]) => (
+                <li key={k} className={compact ? "min-w-0" : "flex gap-2.5"}>
+                  <GestureDemo demo={DEMOS[k]} tips={TIPS[k]} />
+                  <div className={compact ? "mt-1.5" : "min-w-0 flex-1"}>
+                    <b className="font-semibold text-white">{name}:</b> {compact ? short : long}
+                    <span className={meter}><span ref={bar} className={fill} /></span>
+                  </div>
+                </li>
+              ))}
             </ul>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {on || status === "loading" ? (

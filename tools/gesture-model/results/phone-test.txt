@@ -1,0 +1,28 @@
+ok   iphone: sheet fits the screen, Start camera in view {"x":12,"y":341,"w":366,"h":311,"share":0.439,"vw":390,"vh":664}
+ok   iphone: a flick scrolls once {"fired":["flick-up"],"moved":525,"expected":531}
+ok   iphone: with the camera on the panel is small {"x":12,"y":566,"w":76,"h":82,"share":0.024,"vw":390,"vh":664}
+ok   iphone: preview plays in its own shape, screen kept awake {"size":"640x480","playing":true,"shape":1.33,"real":1.33,"locks":1}
+ok   iphone: camera pictures reach the tracker "camera 640x480, tracking 0 a second on GPU (159 ms a picture), screen 390x664"
+ok   iphone: the picture opens the controls 
+ok   iphone: a camera cut off is said, and can be started again 
+ok   iphone: the top corner menu can be reached and pressed {"pointerOff":1,"lit":true,"fired":["hold"],"before":"false","after":"true"}
+ok   iphone: no page errors []
+ok   android: sheet fits the screen, Start camera in view {"x":12,"y":516,"w":388,"h":311,"share":0.349,"vw":412,"vh":839}
+ok   android: a flick scrolls once {"fired":["flick-up"],"moved":665,"expected":671}
+ok   android: with the camera on the panel is small {"x":12,"y":741,"w":76,"h":82,"share":0.018,"vw":412,"vh":839}
+ok   android: preview plays in its own shape, screen kept awake {"size":"640x480","playing":true,"shape":1.33,"real":1.33,"locks":1}
+ok   android: camera pictures reach the tracker "camera 640x480, tracking 0 a second on GPU (139 ms a picture), screen 412x839"
+ok   android: the picture opens the controls 
+ok   android: a camera cut off is said, and can be started again 
+ok   android: the top corner menu can be reached and pressed {"pointerOff":3,"lit":true,"fired":["hold"],"before":"false","after":"true"}
+ok   android: no page errors []
+ok   landscape: sheet fits the screen, Start camera in view {"x":192,"y":61,"w":480,"h":287,"share":0.443,"vw":863,"vh":360}
+ok   landscape: a flick scrolls once {"fired":["flick-up"],"moved":283,"expected":288}
+ok   landscape: with the camera on the panel is small {"x":12,"y":262,"w":76,"h":82,"share":0.02,"vw":863,"vh":360}
+ok   landscape: preview plays in its own shape, screen kept awake {"size":"640x480","playing":true,"shape":1.33,"real":1.33,"locks":1}
+ok   landscape: camera pictures reach the tracker "camera 640x480, tracking 0 a second on GPU (210 ms a picture), screen 863x360"
+ok   landscape: the picture opens the controls 
+ok   landscape: a camera cut off is said, and can be started again 
+ok   landscape: the top corner menu can be reached and pressed {"pointerOff":0,"lit":true,"fired":["hold"],"before":"false","after":"true"}
+ok   landscape: no page errors []
+all passed

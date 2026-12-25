@@ -150,7 +150,9 @@ export class GestureSession {
       return;
     }
 
-    this.stats.captureMode = detectCaptureMode();
+    // On Android a raw camera frame can arrive lying on its side: the phone's rotation is applied when the
+    // picture is shown, not in the frame. Pictures taken from a <video> are always upright.
+    this.stats.captureMode = /Android/i.test(navigator.userAgent) ? 'bitmap-pump' : detectCaptureMode();
     // Model and camera load in parallel; frames flow once both are ready.
     this.spawnWorker(cpuOnly() ? 'CPU' : 'auto');
     await this.openCamera();
@@ -243,6 +245,11 @@ export class GestureSession {
   private maybeBegin() {
     if (!this.modelReady || !this.stream || this.capturing || this.stopped) return;
     this.capturing = true;
+    // Phones take the camera away for a call or another app. (Our own stop() does not fire this.)
+    this.stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+      if (!this.stopped) this.fatal('The camera was switched off by this device. Press Start camera to go on.');
+    });
+    document.addEventListener('visibilitychange', this.onVisible);
     if (this.stats.captureMode === 'track-processor') {
       this.startTrackProcessor();
     } else {
@@ -250,6 +257,11 @@ export class GestureSession {
     }
     this.opts.onReady(this.stats);
   }
+
+  /** Coming back from another app: phones pause the video the pictures are taken from. */
+  private readonly onVisible = () => {
+    if (document.visibilityState === 'visible') this.video?.play().catch(() => {});
+  };
 
   private arm(ms: number, onExpire: () => void) {
     clearTimeout(this.watchdog);
@@ -291,7 +303,21 @@ export class GestureSession {
     video.srcObject = this.stream;
     video.muted = true;
     video.playsInline = true;
-    await video.play();
+    // Some phone browsers stop decoding a video that is not on the page: keep it there, out of sight.
+    video.setAttribute('aria-hidden', 'true');
+    video.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none';
+    document.body.appendChild(video);
+    try {
+      await video.play();
+    } catch (e) {
+      video.remove();
+      if (!this.stopped) this.fatal(`The camera picture could not be shown: ${(e as Error).message}`);
+      return;
+    }
+    if (this.stopped) {
+      video.remove();
+      return;
+    }
     this.video = video;
 
     let busy = false;
@@ -391,6 +417,7 @@ export class GestureSession {
   stop() {
     this.stopped = true;
     this.disarm();
+    document.removeEventListener('visibilitychange', this.onVisible);
     if (this.pumpTimer) {
       clearInterval(this.pumpTimer);
       this.pumpTimer = 0;

@@ -99,6 +99,15 @@ A control within 56 px of the pointer lights up, and a poke presses it: in its m
 
 Holding still presses too. The pointer has to be brought to the control (at least 90 px of travel in the 1.5 s before) and then kept within 40 px: after 0.6 s a ring starts to fill, and a second later the control is pressed. A large control such as a project card takes 1 s and 1.4 s instead, and is not pressed this way while the page is magnified or when it covers most of the screen. Two things do not count as bringing the pointer anywhere: what the hand does before it has stopped once after coming into view or making a gesture, and a pointer that was merely left on a button. After a press the pointer has to move 70 px away before holding still presses again.
 
+## On a phone
+
+- **The box is limited on an upright screen.** A box of the screen's shape is up to twice as tall as it is wide, taller than the camera's picture when the hand is near: with a palm of 0.35 of the picture's height the pointer reached only 29 to 68% of the way down an iPhone screen. On an upright screen the box is now kept to what a whole hand can cover, at least 1.2 palm sizes each way (`box` in `pointer.ts`). Wide screens are as before.
+- **The panel** is a sheet at the bottom until the camera runs, then only a small camera picture in the corner; touching it opens the controls.
+- **The camera's shape** is taken from the picture shown, and Android sends pictures from a `<video>`, because raw frames and track settings can describe the picture lying on its side.
+- **The screen is kept awake** (Screen Wake Lock) while the camera runs, and a camera the phone takes away is said in the panel.
+
+Checked by `tools/gesture-model/browser-test/phone.js` in Chromium at phone sizes. Not checked: a real phone, Safari, a real hand held up to a phone. The gesture model was trained on webcam recordings only.
+
 ## What was measured
 
 On the 52 test recordings, through the same TypeScript the browser runs, with the tracker at a steady 30 frames a second. "Right" means the gesture fired once, the right way; for zoom, that the page's magnification switched once ("twice": it switched and switched back).

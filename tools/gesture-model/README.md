@@ -91,6 +91,7 @@ NEXT_PUBLIC_GESTURES=1 npx next start -p 3210
 
 # in another terminal
 node tools/gesture-model/browser-test/e2e.js http://localhost:3210
+node tools/gesture-model/browser-test/phone.js http://localhost:3210     # the same mode at phone sizes
 ```
 
 It needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium` if it is not there). The page exposes a small test hook, `window.__vdGestures`, through which the test feeds recorded hand frames in real time, as the camera would deliver them. It checks the panel's moving pictures, single and repeated flicks both ways, zoom (in, back out, the page switching once when the clip holds both a zoom-in and a zoom-out event, the panel's buttons), a tap on a large card and on a small link, hold-to-click on a small link and on a large card, that nothing is pressed when the pointer is only left on a button, that the pointer ends where it was when a hand flicks and comes back, the report, and that the camera starts and its pictures reach the hand tracker (with Chromium's fake camera, which has no hand in it). Screenshots go to `browser-test/shots/`.
