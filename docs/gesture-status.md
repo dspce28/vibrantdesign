@@ -1,6 +1,6 @@
 # Touch-free copy: where the work stands
 
-A note for whoever picks this up next. Last updated 21 Dec 2026. Delete it once the open items are closed.
+A note for whoever picks this up next. Last updated 25 Dec 2026. Delete it once the open items are closed.
 
 ## The request
 
@@ -78,12 +78,13 @@ If the owner's trial shows a gesture failing, ask for the report first: the pane
 | 21 Dec 2026 | `a563438` | A zoom gesture switches between 100% and 200% |
 | 21 Dec 2026 | `fedd7e0` | Moving pictures of the gestures, "poke" wording, holding still presses large cards |
 | 21 Dec 2026 | `389d421` | The pointer stays put through a flick and the hand's way back, "Copy a report" link, the panel scrolls on a short screen |
+| 25 Dec 2026 | `3378feb` | Phones: bottom sheet, small camera picture, pointer reaches the whole upright screen, screen kept awake. From branch `claude/beautiful-volta-ut233c` |
 
-The last row is what is live. It was checked on the live address after the deployment: `/gesture/` answers, and the script it loads carries the build id `389d421` and the new pointer code. Commits after `389d421` only touch this note.
+The last row is what is live. The live address served the script with build id `3378feb` after the deployment. The phone browser test ran against a local build of that commit, not the live address: Vercel's bot protection challenges an automated browser there. To go back, roll the project back to `dpl_Af9FgiXJdVYKuibok2xof4QqqnH6` (`389d421`). No real phone, Safari or real hand has been tried on it yet.
 
 ## How to deploy
 
-The project is connected to the GitHub repository: every push to any branch builds a preview there, and production changes only when a production deployment is made. With the Vercel tools: create a production deployment of project `vibrantdesign-gesture` from GitHub repository `dspce28/vibrantdesign`, branch `claude/busy-dijkstra-ms0h2j`, at the head commit; wait for it to be ready; then open `/gesture/` on the live address. With the CLI, from a checkout of the branch linked to that project: `vercel --prod`.
+The project is connected to the GitHub repository: every push to any branch builds a preview there, and production changes only when a production deployment is made. With the Vercel tools: create a production deployment of project `vibrantdesign-gesture` from GitHub repository `dspce28/vibrantdesign`, branch `claude/beautiful-volta-ut233c` (it holds everything from `claude/busy-dijkstra-ms0h2j` and the phone work), at the head commit; wait for it to be ready; then open `/gesture/` on the live address. With the CLI, from a checkout of the branch linked to that project: `vercel --prod`.
 
 Locally:
 
